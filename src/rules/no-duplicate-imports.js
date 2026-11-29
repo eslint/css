@@ -212,7 +212,9 @@ export default /** @satisfies {NoDuplicateImportsRuleDefinition} */ ({
 					);
 
 					// `layer` and `supports()` can't be combined, so only media queries are merged
+					// and only into an adjacent import, as moving past another @import changes the cascade order
 					const canMergeMediaQueries =
+						imports.at(-1) === firstImportNode &&
 						missingMediaQueries.length > 0 &&
 						firstMediaQueries.some(
 							mediaQuery =>
@@ -314,9 +316,9 @@ export default /** @satisfies {NoDuplicateImportsRuleDefinition} */ ({
 							},
 						],
 					});
-				} else {
-					imports.push(node);
 				}
+
+				imports.push(node);
 			},
 		};
 	},

@@ -698,6 +698,65 @@ ruleTester.run("no-duplicate-imports", rule, {
 			],
 		},
 		{
+			code: "@import url('a.css') print;\n@import url('b.css');\n@import url('a.css') screen;",
+			errors: [
+				{
+					messageId: "duplicateImport",
+					data: { url: "a.css" },
+					line: 3,
+					column: 1,
+					endLine: 3,
+					endColumn: 29,
+					suggestions: [
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "print" },
+							output: "@import url('b.css');\n@import url('a.css') screen;",
+						},
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "screen" },
+							output: "@import url('a.css') print;\n@import url('b.css');\n",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "@import url('b.css');\n@import url('a.css') print;\n@import url('b.css');\n@import url('a.css') screen;",
+			output: "@import url('b.css');\n@import url('a.css') print;\n@import url('a.css') screen;",
+			errors: [
+				{
+					messageId: "duplicateImport",
+					data: { url: "b.css" },
+					line: 3,
+					column: 1,
+					endLine: 3,
+					endColumn: 22,
+				},
+				{
+					messageId: "duplicateImport",
+					data: { url: "a.css" },
+					line: 4,
+					column: 1,
+					endLine: 4,
+					endColumn: 29,
+					suggestions: [
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "print" },
+							output: "@import url('b.css');\n@import url('b.css');\n@import url('a.css') screen;",
+						},
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "screen" },
+							output: "@import url('b.css');\n@import url('a.css') print;\n@import url('b.css');\n",
+						},
+					],
+				},
+			],
+		},
+		{
 			code: "@import url('a.css') layer(foo);\n@import url('a.css') layer(foo);\n@import url('b.css');",
 			output: "@import url('a.css') layer(foo);\n@import url('b.css');",
 			errors: [
