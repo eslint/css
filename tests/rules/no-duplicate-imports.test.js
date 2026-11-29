@@ -448,6 +448,251 @@ ruleTester.run("no-duplicate-imports", rule, {
 							},
 							output: "@import url('a.css') print, screen;\n@import url('b.css');",
 						},
+						{
+							messageId: "mergeDuplicateImports",
+							data: {
+								modifiers:
+									"print, screen, screen and (width > 800px)",
+							},
+							output: "@import url('a.css') print, screen, screen and (width > 800px);\n@import url('b.css');",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "@import url('a.css') print;\n@import url('a.css') screen and (width > 800px);\n@import url('b.css');",
+			errors: [
+				{
+					messageId: "duplicateImport",
+					data: { url: "a.css" },
+					line: 2,
+					column: 1,
+					endLine: 2,
+					endColumn: 49,
+					suggestions: [
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "print" },
+							output: "@import url('a.css') screen and (width > 800px);\n@import url('b.css');",
+						},
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "screen and (width > 800px)" },
+							output: "@import url('a.css') print;\n@import url('b.css');",
+						},
+						{
+							messageId: "mergeDuplicateImports",
+							data: {
+								modifiers: "print, screen and (width > 800px)",
+							},
+							output: "@import url('a.css') print, screen and (width > 800px);\n@import url('b.css');",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "@import url('a.css') print;\n@import url('a.css') print and (width > 800px);",
+			errors: [
+				{
+					messageId: "duplicateImport",
+					data: { url: "a.css" },
+					line: 2,
+					column: 1,
+					endLine: 2,
+					endColumn: 48,
+					suggestions: [
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "print" },
+							output: "@import url('a.css') print and (width > 800px);",
+						},
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "print and (width > 800px)" },
+							output: "@import url('a.css') print;\n",
+						},
+						{
+							messageId: "mergeDuplicateImports",
+							data: {
+								modifiers: "print, print and (width > 800px)",
+							},
+							output: "@import url('a.css') print, print and (width > 800px);\n",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "@import url('a.css') print, screen;\n@import 'a.css' screen, (width > 800px), tv;",
+			errors: [
+				{
+					messageId: "duplicateImport",
+					data: { url: "a.css" },
+					line: 2,
+					column: 1,
+					endLine: 2,
+					endColumn: 45,
+					suggestions: [
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "print, screen" },
+							output: "@import 'a.css' screen, (width > 800px), tv;",
+						},
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "screen, (width > 800px), tv" },
+							output: "@import url('a.css') print, screen;\n",
+						},
+						{
+							messageId: "mergeDuplicateImports",
+							data: {
+								modifiers: "print, screen, (width > 800px), tv",
+							},
+							output: "@import url('a.css') print, screen, (width > 800px), tv;\n",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "@import url('a.css') print, screen;\n@import url('a.css') print;",
+			errors: [
+				{
+					messageId: "duplicateImport",
+					data: { url: "a.css" },
+					line: 2,
+					column: 1,
+					endLine: 2,
+					endColumn: 28,
+					suggestions: [
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "print, screen" },
+							output: "@import url('a.css') print;",
+						},
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "print" },
+							output: "@import url('a.css') print, screen;\n",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "@import url('a.css') print;\n@import url('a.css') print, screen;",
+			errors: [
+				{
+					messageId: "duplicateImport",
+					data: { url: "a.css" },
+					line: 2,
+					column: 1,
+					endLine: 2,
+					endColumn: 36,
+					suggestions: [
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "print" },
+							output: "@import url('a.css') print, screen;",
+						},
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "print, screen" },
+							output: "@import url('a.css') print;\n",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "@import url('a.css') layer(foo) supports(display: grid) print;\n@import url('a.css') layer(foo) supports(display: grid) screen;",
+			errors: [
+				{
+					messageId: "duplicateImport",
+					data: { url: "a.css" },
+					line: 2,
+					column: 1,
+					endLine: 2,
+					endColumn: 64,
+					suggestions: [
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: {
+								modifiers:
+									"layer(foo) supports(display: grid) print",
+							},
+							output: "@import url('a.css') layer(foo) supports(display: grid) screen;",
+						},
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: {
+								modifiers:
+									"layer(foo) supports(display: grid) screen",
+							},
+							output: "@import url('a.css') layer(foo) supports(display: grid) print;\n",
+						},
+						{
+							messageId: "mergeDuplicateImports",
+							data: {
+								modifiers:
+									"layer(foo) supports(display: grid) print, screen",
+							},
+							output: "@import url('a.css') layer(foo) supports(display: grid) print, screen;\n",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "@import url('a.css') layer(foo) print;\n@import url('a.css') layer(bar) screen;",
+			errors: [
+				{
+					messageId: "duplicateImport",
+					data: { url: "a.css" },
+					line: 2,
+					column: 1,
+					endLine: 2,
+					endColumn: 40,
+					suggestions: [
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "layer(foo) print" },
+							output: "@import url('a.css') layer(bar) screen;",
+						},
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "layer(bar) screen" },
+							output: "@import url('a.css') layer(foo) print;\n",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "@import url('a.css') supports(display: grid) print;\n@import url('a.css') screen;",
+			errors: [
+				{
+					messageId: "duplicateImport",
+					data: { url: "a.css" },
+					line: 2,
+					column: 1,
+					endLine: 2,
+					endColumn: 29,
+					suggestions: [
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: {
+								modifiers: "supports(display: grid) print",
+							},
+							output: "@import url('a.css') screen;",
+						},
+						{
+							messageId: "removeDuplicateImportWithModifiers",
+							data: { modifiers: "screen" },
+							output: "@import url('a.css') supports(display: grid) print;\n",
+						},
 					],
 				},
 			],
