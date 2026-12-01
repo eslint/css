@@ -233,7 +233,7 @@ export class CSSLanguage {
 			const root = parse(text, {
 				filename: file.path,
 				positions: true,
-				list: true,
+				list: false,
 				onComment(value, loc) {
 					comments.push({
 						type: "Comment",
