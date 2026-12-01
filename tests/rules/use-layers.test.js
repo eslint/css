@@ -104,6 +104,10 @@ ruleTester.run("use-layers", rule, {
 			code: "@layer foo, bar.baz, baz.qux;",
 			options: [{ layerNamePattern: "^(foo|bar|baz|qux)$" }],
 		},
+		{
+			code: "@import foo.css;",
+			languageOptions: { tolerant: true },
+		},
 	],
 	invalid: [
 		{
