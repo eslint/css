@@ -167,15 +167,11 @@ ruleTester.run("no-invalid-properties", rule, {
 			options: [{ allowUnknownVariables: true }],
 		},
 		{
-			code: ":root { --color: foo }\na { border-top: 1px var(--style, var(--fallback)) var(--color); }",
+			code: ":root { --color: red; } a { color: var(--color, var(--unknown)); padding: 1px var(--unknown) 2px; }",
 			options: [{ allowUnknownVariables: true }],
 		},
 		{
-			code: ":root { --color: foo }\na { border-top: 1px VAR(--style, VAR(--fallback)) VAR(--color); }",
-			options: [{ allowUnknownVariables: true }],
-		},
-		{
-			code: ":root { --a: foo; --b: var(--a); }\na { border-top: 1px var(--c, var(--d)) var(--b); }",
+			code: ":root { --family: Arial; } a { font: var(--size) var(--family); }",
 			options: [{ allowUnknownVariables: true }],
 		},
 		":root { --a: red; --b: var(--a); }\na { color: var(--b); }",
@@ -334,6 +330,20 @@ ruleTester.run("no-invalid-properties", rule, {
 		{
 			code: ":root { --color: red; } a { color: color-mix(in srgb, var(--color), var(--unknown)); }",
 			errors: [{ messageId: "unknownVar", data: { var: "--unknown" } }],
+		},
+		{
+			code: ":root { --space: foo; } a { padding: 1px var(--unknown) var(--space); }",
+			options: [{ allowUnknownVariables: true }],
+			errors: [
+				{
+					messageId: "invalidPropertyValue",
+					data: {
+						property: "padding",
+						value: "foo",
+						expected: "<'padding-top'>{1,4}",
+					},
+				},
+			],
 		},
 		{
 			code: ":root { --color: 10px; } a { color: var(--color); }",
@@ -876,6 +886,24 @@ ruleTester.run("no-invalid-properties", rule, {
 		},
 		{
 			code: ":root { --color: foo }\na { border-top: 1px var(--style, var(--fallback)) var(--color); }",
+			options: [{ allowUnknownVariables: true }],
+			errors: [
+				{
+					messageId: "invalidPropertyValue",
+					data: {
+						property: "border-top",
+						value: "foo",
+						expected: "<line-width> || <line-style> || <color>",
+					},
+					line: 2,
+					column: 51,
+					endLine: 2,
+					endColumn: 63,
+				},
+			],
+		},
+		{
+			code: ":root { --color: foo }\na { border-top: 1px var(--style, var(--fallback)) var(--color); }",
 			errors: [
 				{
 					messageId: "unknownVar",
@@ -982,6 +1010,24 @@ ruleTester.run("no-invalid-properties", rule, {
 					column: 58,
 					endLine: 2,
 					endColumn: 70,
+				},
+			],
+		},
+		{
+			code: ":root { --color: foo }\na { border-top: 1px VAR(--style, VAR(--fallback)) VAR(--color); }",
+			options: [{ allowUnknownVariables: true }],
+			errors: [
+				{
+					messageId: "invalidPropertyValue",
+					data: {
+						property: "border-top",
+						value: "foo",
+						expected: "<line-width> || <line-style> || <color>",
+					},
+					line: 2,
+					column: 51,
+					endLine: 2,
+					endColumn: 63,
 				},
 			],
 		},
@@ -1115,6 +1161,24 @@ ruleTester.run("no-invalid-properties", rule, {
 					column: 47,
 					endLine: 2,
 					endColumn: 55,
+				},
+			],
+		},
+		{
+			code: ":root { --a: foo; --b: var(--a); }\na { border-top: 1px var(--c, var(--d)) var(--b); }",
+			options: [{ allowUnknownVariables: true }],
+			errors: [
+				{
+					messageId: "invalidPropertyValue",
+					data: {
+						property: "border-top",
+						value: "foo",
+						expected: "<line-width> || <line-style> || <color>",
+					},
+					line: 2,
+					column: 40,
+					endLine: 2,
+					endColumn: 48,
 				},
 			],
 		},

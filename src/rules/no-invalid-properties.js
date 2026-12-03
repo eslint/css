@@ -142,6 +142,9 @@ export default /** @satisfies {NoInvalidPropertiesRuleDefinition} */ ({
 		 *   valueSegmentLocs: Map<string,CssLocationRange>,
 		 *   skipValidation: boolean,
 		 *   hadVarSubstitution: boolean,
+		 *   hadUnknownVar: boolean,
+		 *   varSegments: Set<string>,
+		 *   varDepth: number,
 		 *   resolvedCache:  Map<string,string>
 		 * }>}
 		 */
@@ -333,6 +336,20 @@ export default /** @satisfies {NoInvalidPropertiesRuleDefinition} */ ({
 					skipValidation: false,
 					hadVarSubstitution: false,
 					/**
+					 * Whether the value contains a `var()` that couldn't be resolved
+					 * and was left out because `allowUnknownVariables` is enabled.
+					 */
+					hadUnknownVar: false,
+					/**
+					 * Segments of the rebuilt value that came from resolved variables.
+					 */
+					varSegments: new Set(),
+					/**
+					 * Number of `var()` functions currently being visited, used to
+					 * tell a top-level `var()` from one nested in a fallback.
+					 */
+					varDepth: 0,
+					/**
 					 * Cache for resolved variable values within this single declaration.
 					 * Prevents re-resolving the same variable and re-walking long `var()` chains.
 					 */
@@ -347,12 +364,15 @@ export default /** @satisfies {NoInvalidPropertiesRuleDefinition} */ ({
 				state.valueSegmentLocs.set(text, node.loc);
 			},
 
-			Function() {
+			Function(node) {
 				const state = declStack.at(-1);
 				if (!state) {
 					return;
 				}
 				state.functionPartsStack.push([]);
+				if (node.name.toLowerCase() === "var") {
+					state.varDepth++;
+				}
 			},
 
 			"Function > *:not(Function)"(node) {
@@ -368,13 +388,23 @@ export default /** @satisfies {NoInvalidPropertiesRuleDefinition} */ ({
 
 			"Function:exit"(node) {
 				const state = declStack.at(-1);
-				if (!state || state.skipValidation) {
+				if (!state) {
+					return;
+				}
+
+				const isVar = node.name.toLowerCase() === "var";
+				const isNestedVar = isVar && state.varDepth > 1;
+				if (isVar) {
+					state.varDepth--;
+				}
+
+				if (state.skipValidation) {
 					return;
 				}
 
 				const parts = state.functionPartsStack.pop();
 				let result;
-				if (node.name.toLowerCase() === "var") {
+				if (isVar) {
 					const resolvedParts = [];
 					const success = processVarFunction(
 						node,
@@ -388,11 +418,22 @@ export default /** @satisfies {NoInvalidPropertiesRuleDefinition} */ ({
 						return;
 					}
 
-					if (resolvedParts.length > 0) {
-						state.hadVarSubstitution = true;
+					if (resolvedParts.length === 0) {
+						/*
+						 * The variable couldn't be resolved and unknown variables
+						 * are allowed, so it is left out of the rebuilt value.
+						 * A `var()` nested in a fallback doesn't count, because
+						 * the outer `var()` decides what the value is.
+						 */
+						if (!isNestedVar) {
+							state.hadUnknownVar = true;
+						}
+						return;
 					}
 
-					result = resolvedParts[0] ?? sourceCode.getText(node);
+					state.hadVarSubstitution = true;
+					result = resolvedParts[0];
+					state.varSegments.add(result);
 				} else {
 					result = `${node.name}(${parts.join(" ")})`;
 				}
@@ -440,6 +481,31 @@ export default /** @satisfies {NoInvalidPropertiesRuleDefinition} */ ({
 								error.mismatchOffset + error.mismatchLength,
 							);
 
+						/*
+						 * Unknown variables were left out of the rebuilt value, so
+						 * the mismatch may be caused by what's missing rather than
+						 * by what's there. Only report it when the mismatch is the
+						 * value of a known variable and the rest of the value is
+						 * valid without it, so that variable is the problem.
+						 */
+						if (state.hadUnknownVar) {
+							if (!state.varSegments.has(errorValue)) {
+								return;
+							}
+
+							const rest =
+								value.slice(0, error.mismatchOffset) +
+								value.slice(
+									error.mismatchOffset + error.mismatchLength,
+								);
+
+							if (
+								lexer.matchProperty(node.property, rest).error
+							) {
+								return;
+							}
+						}
+
 						context.report({
 							/*
 							 * When using variables, check to see if the error
@@ -471,9 +537,9 @@ export default /** @satisfies {NoInvalidPropertiesRuleDefinition} */ ({
 					if (isUnsupportedMatchingTreeError(error)) {
 						/*
 						 * The value contains env(), whose value comes from the user
-						 * agent, or a var() that could not be resolved above and was
-						 * let through because unknown variables are allowed. The
-						 * lexer can't match either, so there is nothing left to check.
+						 * agent, or only unknown var()s that were let through because
+						 * unknown variables are allowed. The lexer can't match either,
+						 * so there is nothing left to check.
 						 */
 						return;
 					}
