@@ -81,7 +81,7 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.3",
-    "@eslint/json": "^2.1.1",
+    "@eslint/json": "^2.1.2",
     "@types/node": "^20.19.0",
     "@webref/css": "^8.8.1",
     "c8": "^12.0.0",
