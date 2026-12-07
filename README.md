@@ -42,7 +42,7 @@ bun add @eslint/css -D
 For Deno (experimental):
 
 ```shell
-deno add jsr:@eslint/css
+deno add npm:@eslint/css
 ```
 
 ### Configurations
