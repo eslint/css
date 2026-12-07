@@ -51,7 +51,7 @@ Before considering a change complete, run `npm test`, `npm run lint`, and `npm r
 
 ## Adding or Changing a Rule
 
-1. **Rule:** Create `src/rules/<rule-name>.js`. Export a default object annotated with `/** @satisfies {...RuleDefinition} */`, with `meta.type`, `meta.languages: ["css/css"]`, `meta.docs` (`description`, `dialects`, `recommended`, `url` pointing to `https://github.com/eslint/css/blob/main/docs/rules/<rule-name>.md`), and `meta.messages`. Use `src/rules/no-important.js` as a reference.
+1. **Rule:** Create `src/rules/<rule-name>.js`. Import `CSSRuleDefinition` from `../types.js`, define a file-local typedef such as `@typedef {CSSRuleDefinition<{ RuleOptions: [], MessageIds: MyRuleMessageIds }>} MyRuleDefinition`, and export a default object annotated with `/** @satisfies {MyRuleDefinition} */`, with `meta.type`, `meta.languages: ["css/css"]`, `meta.docs` (`description`, `dialects`, `recommended`, `url` pointing to `https://github.com/eslint/css/blob/main/docs/rules/<rule-name>.md`), and `meta.messages`. Use `src/rules/no-important.js` as a reference.
 2. **Tests:** Create `tests/rules/<rule-name>.test.js` using `RuleTester` with `plugins: { css }` and `language: "css/css"`. Cover all new code paths with both `valid` and `invalid` cases.
 3. **Docs:** Create `docs/rules/<rule-name>.md` following the structure of existing rule docs (title, description, Background, Rule Details with correct/incorrect examples, Options, When Not to Use It, and optionally Prior Art and Further Reading).
 4. **Build:** Run `npm run build`. This regenerates `src/build/` and updates the rules table in `README.md`. Commit the `README.md` change; do not edit the rules table by hand.
