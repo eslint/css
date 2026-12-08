@@ -5,14 +5,7 @@
     ".": {
       "release-type": "node",
       "pull-request-title-pattern": "chore: release ${version} 🚀",
-      "extra-files": [
-        {
-          "type": "json",
-          "path": "jsr.json",
-          "jsonpath": "$.version"
-        },
-        "src/index.js"
-      ]
+      "extra-files": ["src/index.js"]
     }
   }
 }
