@@ -9,7 +9,7 @@ Guidance for AI coding agents working in this repository.
 - A CSS language implementation (`css/css`) built on [`@eslint/css-tree`](https://github.com/eslint/csstree), a fork of CSSTree.
 - A set of CSS lint rules and a `recommended` config.
 
-The package is ESM-only, written in JavaScript with JSDoc type annotations, and published to npm and JSR. Type definitions are generated from the JSDoc with `tsc`.
+The package is ESM-only, written in JavaScript with JSDoc type annotations, and published to npm. Type definitions are generated from the JSDoc with `tsc`.
 
 ## Repository Layout
 
