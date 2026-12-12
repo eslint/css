@@ -445,5 +445,65 @@ ruleTester.run("no-invalid-named-grid-areas", rule, {
 				},
 			],
 		},
+		{
+			code: 'a { grid-template-areas: "a b" "b a"; }',
+			errors: [
+				{
+					messageId: "nonRectangularGridArea",
+					data: { name: "a" },
+					line: 1,
+					column: 32,
+					endLine: 1,
+					endColumn: 37,
+				},
+				{
+					messageId: "nonRectangularGridArea",
+					data: { name: "b" },
+					line: 1,
+					column: 32,
+					endLine: 1,
+					endColumn: 37,
+				},
+			],
+		},
+		{
+			code: 'a { grid-template-areas: "a b c a"; }',
+			errors: [
+				{
+					messageId: "disconnectedGridArea",
+					data: { name: "a" },
+					line: 1,
+					column: 26,
+					endLine: 1,
+					endColumn: 35,
+				},
+			],
+		},
+		{
+			code: 'a { grid-template-areas: "a b b a"; }',
+			errors: [
+				{
+					messageId: "disconnectedGridArea",
+					data: { name: "a" },
+					line: 1,
+					column: 26,
+					endLine: 1,
+					endColumn: 35,
+				},
+			],
+		},
+		{
+			code: 'a { grid-template-areas: "a c" "b c" "b c" "a c"; }',
+			errors: [
+				{
+					messageId: "disconnectedGridArea",
+					data: { name: "a" },
+					line: 1,
+					column: 44,
+					endLine: 1,
+					endColumn: 49,
+				},
+			],
+		},
 	],
 });
