@@ -27,6 +27,7 @@ ruleTester.run("no-duplicate-selectors", rule, {
 	valid: [
 		"a {} b {}",
 		".foo {} .bar {} .foo .bar {} .bar .foo {}",
+		"a + b {} a ~ b {}",
 		"a {} a, b {}",
 		"a, b {} a {}",
 		"a {} a b {}",
@@ -235,6 +236,58 @@ ruleTester.run("no-duplicate-selectors", rule, {
 				},
 			],
 		},
+		{
+			code: "* {} * {}",
+			errors: [
+				{
+					messageId: "duplicateSelector",
+					data: { selector: "*", line: 1 },
+					line: 1,
+					column: 6,
+					endLine: 1,
+					endColumn: 7,
+				},
+			],
+		},
+		{
+			code: "#a {} #a {}",
+			errors: [
+				{
+					messageId: "duplicateSelector",
+					data: { selector: "#a", line: 1 },
+					line: 1,
+					column: 7,
+					endLine: 1,
+					endColumn: 9,
+				},
+			],
+		},
+		{
+			code: "a + b {} a+b {}",
+			errors: [
+				{
+					messageId: "duplicateSelector",
+					data: { selector: "a+b", line: 1 },
+					line: 1,
+					column: 10,
+					endLine: 1,
+					endColumn: 13,
+				},
+			],
+		},
+		{
+			code: "a ~ b {} a~b {}",
+			errors: [
+				{
+					messageId: "duplicateSelector",
+					data: { selector: "a~b", line: 1 },
+					line: 1,
+					column: 10,
+					endLine: 1,
+					endColumn: 13,
+				},
+			],
+		},
 
 		// Equivalent spellings
 		{
@@ -412,6 +465,19 @@ ruleTester.run("no-duplicate-selectors", rule, {
 					column: 20,
 					endLine: 1,
 					endColumn: 35,
+				},
+			],
+		},
+		{
+			code: "[ disabled ] {} [disabled] {}",
+			errors: [
+				{
+					messageId: "duplicateSelector",
+					data: { selector: "[disabled]", line: 1 },
+					line: 1,
+					column: 17,
+					endLine: 1,
+					endColumn: 27,
 				},
 			],
 		},

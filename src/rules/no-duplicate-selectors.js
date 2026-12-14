@@ -10,7 +10,7 @@
 /**
  * @import { CSSRuleDefinition } from "../types.js"
  * @import { CSSSourceCode } from "../languages/css-source-code.js"
- * @import { AtrulePlain, Combinator, CssNodePlain, SelectorListPlain, SelectorPlain } from "@eslint/css-tree"
+ * @import { AtrulePlain, Combinator, CssNodePlain, NthPlain, SelectorListPlain, SelectorPlain } from "@eslint/css-tree"
  * @typedef {"duplicateSelector"} NoDuplicateSelectorsMessageIds
  * @typedef {CSSRuleDefinition<{ RuleOptions: [], MessageIds: NoDuplicateSelectorsMessageIds }>} NoDuplicateSelectorsRuleDefinition
  * @typedef {CssNodePlain[]} ComplexSelector The simple selectors and the combinators of a complex selector.
@@ -277,44 +277,39 @@ function replaceNesting(selector, parents, isNonRelative) {
 
 /**
  * Replaces `&` in an argument of a pseudo-class or a pseudo-element.
- * @param {CssNodePlain} node The argument.
+ * @param {SelectorListPlain | SelectorPlain | NthPlain} node The argument.
  * @param {ComplexSelector[]} parents The selectors of the parent rule.
  * @param {boolean} isNonRelative Whether the selectors in the argument are not relative.
- * @returns {CssNodePlain} The argument without `&`.
+ * @returns {SelectorListPlain | SelectorPlain | NthPlain} The argument without `&`.
  */
 function replaceNestingInArgument(node, parents, isNonRelative) {
-	switch (node.type) {
-		case "SelectorList":
-			return {
-				...node,
-				children: node.children.map(child =>
-					replaceNestingInArgument(child, parents, isNonRelative),
+	if (node.type === "SelectorList") {
+		return {
+			type: "SelectorList",
+			children: node.children.map(child =>
+				replaceNestingInArgument(
+					/** @type {SelectorPlain} */ (child),
+					parents,
+					isNonRelative,
 				),
-			};
-
-		case "Selector":
-			return {
-				...node,
-				children: replaceNesting(node.children, parents, isNonRelative),
-			};
-
-		case "Nth":
-			return node.selector
-				? {
-						...node,
-						selector: /** @type {SelectorListPlain} */ (
-							replaceNestingInArgument(
-								node.selector,
-								parents,
-								isNonRelative,
-							)
-						),
-					}
-				: node;
-
-		default:
-			return node;
+			),
+		};
 	}
+
+	if (node.type === "Nth") {
+		return {
+			type: "Nth",
+			nth: node.nth,
+			selector: /** @type {SelectorListPlain} */ (
+				replaceNestingInArgument(node.selector, parents, isNonRelative)
+			),
+		};
+	}
+
+	return {
+		type: "Selector",
+		children: replaceNesting(node.children, parents, isNonRelative),
+	};
 }
 
 /**
@@ -337,10 +332,20 @@ function replaceNestingInPseudo(node, parents) {
 		node.type === "PseudoClassSelector" &&
 		nonRelativeArgumentPseudoClasses.has(node.name.toLowerCase());
 
+	/*
+	 * If the parser finds `&` in the arguments, the arguments are one selector
+	 * list, one selector, or one `An+B of S` argument.
+	 */
 	return {
 		...node,
 		children: node.children.map(child =>
-			replaceNestingInArgument(child, parents, isNonRelative),
+			replaceNestingInArgument(
+				/** @type {SelectorListPlain | SelectorPlain | NthPlain} */ (
+					child
+				),
+				parents,
+				isNonRelative,
+			),
 		),
 	};
 }
