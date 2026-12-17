@@ -8,6 +8,7 @@
 //-----------------------------------------------------------------------------
 
 /**
+ * @import { SelectorPlain } from "@eslint/css-tree"
  * @import { CSSRuleDefinition } from "../types.js"
  * @typedef {"duplicateKeyframeSelector"} NoDuplicateKeyframeSelectorsMessageIds
  * @typedef {CSSRuleDefinition<{ RuleOptions: [], MessageIds: NoDuplicateKeyframeSelectorsMessageIds }>} NoDuplicateKeyframeSelectorsRuleDefinition
@@ -59,12 +60,15 @@ export default /** @satisfies {NoDuplicateKeyframeSelectorsRuleDefinition} */ ({
 			},
 
 			Rule(node) {
-				if (!insideKeyframes) {
+				if (!insideKeyframes || node.prelude.type === "Raw") {
 					return;
 				}
 
-				// @ts-ignore - children is a valid property for prelude
-				node.prelude.children.forEach(selector => {
+				const selectors = /** @type {SelectorPlain[]} */ (
+					node.prelude.children
+				);
+
+				selectors.forEach(selector => {
 					const value = [];
 
 					selector.children.forEach(component => {
