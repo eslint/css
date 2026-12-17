@@ -113,6 +113,22 @@ ruleTester.run("no-duplicate-keyframe-selectors", rule, {
             entry 0%, 0% { opacity: 0; }
             exit 100%, 100% { opacity: 1; }
         }`,
+		{
+			code: dedent`@keyframes fade {
+                from, { opacity: 0; }
+            }`,
+			languageOptions: {
+				tolerant: true,
+			},
+		},
+		{
+			code: dedent`@keyframes fade {
+                { opacity: 0; }
+            }`,
+			languageOptions: {
+				tolerant: true,
+			},
+		},
 	],
 	invalid: [
 		{
@@ -1057,6 +1073,26 @@ ruleTester.run("no-duplicate-keyframe-selectors", rule, {
 					column: 5,
 					endLine: 3,
 					endColumn: 15,
+				},
+			],
+		},
+		{
+			code: dedent`@keyframes fade {
+                from { opacity: 0; }
+                from, { opacity: 0.5; }
+                from { opacity: 1; }
+            }`,
+			languageOptions: {
+				tolerant: true,
+			},
+			errors: [
+				{
+					messageId: "duplicateKeyframeSelector",
+					data: { selector: "from" },
+					line: 4,
+					column: 5,
+					endLine: 4,
+					endColumn: 9,
 				},
 			],
 		},
