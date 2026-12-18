@@ -25,6 +25,10 @@ import { visitorKeys } from "./css-visitor-keys.js";
  * @import { CSSLanguageOptions, CSSSyntaxElement } from "../types.js"
  */
 
+/**
+ * @typedef {{LangOptions: CSSLanguageOptions, RootNode: StyleSheetPlain, SyntaxElementWithLoc: CSSSyntaxElement, ConfigNode: Comment}} CSSSourceCodeTypeOptions
+ */
+
 //-----------------------------------------------------------------------------
 // Helpers
 //-----------------------------------------------------------------------------
@@ -64,7 +68,7 @@ class CSSTraversalStep extends VisitNodeStep {
 
 /**
  * CSS Source Code Object.
- * @extends {TextSourceCodeBase<{LangOptions: CSSLanguageOptions, RootNode: StyleSheetPlain, SyntaxElementWithLoc: CSSSyntaxElement, ConfigNode: Comment}>}
+ * @extends {TextSourceCodeBase<CSSSourceCodeTypeOptions>}
  */
 export class CSSSourceCode extends TextSourceCodeBase {
 	/**
