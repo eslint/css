@@ -330,36 +330,36 @@ ruleTester.run("use-baseline", rule, {
 			],
 		},
 		{
-			code: "@view-transition { from-view: a; to-view: b; }\n@container (min-width: 800px) { a { color: red; } }",
+			code: "@custom-media --foo screen;\n@container (min-width: 800px) { a { color: red; } }",
 			options: [{ available: "newly" }],
 			errors: [
 				{
 					messageId: "notBaselineAtRule",
 					data: {
-						atRule: "view-transition",
+						atRule: "custom-media",
 						availability: "newly",
 					},
 					line: 1,
 					column: 1,
 					endLine: 1,
-					endColumn: 17,
+					endColumn: 14,
 				},
 			],
 		},
 		{
-			code: "@VIEW-TRANSITION { from-view: a; to-view: b; }",
+			code: "@CUSTOM-MEDIA --foo screen;",
 			options: [{ available: "newly" }],
 			errors: [
 				{
 					messageId: "notBaselineAtRule",
 					data: {
-						atRule: "VIEW-TRANSITION",
+						atRule: "CUSTOM-MEDIA",
 						availability: "newly",
 					},
 					line: 1,
 					column: 1,
 					endLine: 1,
-					endColumn: 17,
+					endColumn: 14,
 				},
 			],
 		},
