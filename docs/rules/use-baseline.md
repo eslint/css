@@ -20,6 +20,10 @@ While using only Baseline widely available features can help ensure the greatest
 - Testing how accessible your site is with assistive technologies is still required. Baseline does not track how assistive technologies support web platform features.
 - You might still want to use non-widely available features, for example as part of a progressive enhancement strategy, using the `@supports` rule, or by defining fallbacks, or because of the browsers or devices your audience uses.
 
+> [!WARNING]
+> Baseline available features may revert to being unavailable in the future.  
+> This can also lead to an ESLint configuration error for specifically excluding a property or value.
+
 ## Rule Details
 
 This rule warns when it finds any of the following:
