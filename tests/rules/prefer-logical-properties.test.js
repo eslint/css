@@ -86,6 +86,7 @@ ruleTester.run("prefer-logical-properties", rule, {
 				},
 			],
 		},
+		"a { float: ; }",
 	],
 	invalid: [
 		{
