@@ -266,7 +266,7 @@ export default /** @satisfies {PreferLogicalPropertiesRuleDefinition} */ ({
 				if (
 					valueReplacements &&
 					node.value.type === "Value" &&
-					node.value.children[0].type === "Identifier"
+					node.value.children[0]?.type === "Identifier"
 				) {
 					const identifier = node.value.children[0];
 					const nodeValue = identifier.name;
