@@ -174,6 +174,10 @@ export default /** @satisfies {FontFamilyFallbacksRuleDefinition} */ ({
 			) {
 				const valueArr = node.children;
 
+				if (valueArr.length === 0) {
+					return;
+				}
+
 				if (valueArr.length === 1) {
 					if (
 						isCSSWideKeywordIdentifier(valueArr[0], cssWideKeywords)

@@ -78,6 +78,10 @@ export default /** @satisfies {UseLayersRuleDefinition} */ ({
 
 		return {
 			"Atrule[name=/^import$/i]"(node) {
+				if (node.prelude?.type === "Raw") {
+					return;
+				}
+
 				// layer, if present, must always be the second child of the prelude
 				const secondChild = node.prelude?.children[1];
 				const layerNode =
