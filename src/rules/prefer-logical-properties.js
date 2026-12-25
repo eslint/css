@@ -204,10 +204,10 @@ export default /** @satisfies {PreferLogicalPropertiesRuleDefinition} */ ({
 			"Atrule[name=/^page$/i]:exit"() {
 				insidePage = false;
 			},
-			"SupportsDeclaration, Atrule[name=/^import$/i] > AtrulePrelude > Function[name=/^supports$/i]"() {
+			"SupportsDeclaration, GeneralEnclosed[kind=supports], Atrule[name=/^import$/i] > AtrulePrelude > Function[name=/^supports$/i]"() {
 				insideSupportsDeclaration = true;
 			},
-			"SupportsDeclaration, Atrule[name=/^import$/i] > AtrulePrelude > Function[name=/^supports$/i]:exit"() {
+			"SupportsDeclaration, GeneralEnclosed[kind=supports], Atrule[name=/^import$/i] > AtrulePrelude > Function[name=/^supports$/i]:exit"() {
 				insideSupportsDeclaration = false;
 			},
 			Declaration(node) {

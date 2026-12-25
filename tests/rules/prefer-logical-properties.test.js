@@ -44,6 +44,10 @@ ruleTester.run("prefer-logical-properties", rule, {
 		"@IMPORT url('x.css') SUPPORTS(height: 100dvh);",
 		"@import url('x.css') supports((height: 100dvh) and (width: 100vw));",
 		{
+			code: "@import url('x.css') supports((height: 100dvh) and future(100vw));",
+			languageOptions: { tolerant: true },
+		},
+		{
 			code: "a { padding-left: 20px; }",
 			options: [
 				{
