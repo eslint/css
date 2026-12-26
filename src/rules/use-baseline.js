@@ -642,6 +642,7 @@ export default /** @satisfies {UseBaselineRuleDefinition} */ ({
 			context.options[0].available,
 		);
 		const supportsRules = new SupportsRules();
+		let inSupportsPrelude = false;
 		const allowAtRules = new Set(context.options[0].allowAtRules);
 		const allowProperties = new Set(context.options[0].allowProperties);
 		const allowSelectors = new Set(context.options[0].allowSelectors);
@@ -803,6 +804,14 @@ export default /** @satisfies {UseBaselineRuleDefinition} */ ({
 		return {
 			"Atrule[name=/^supports$/i]"() {
 				supportsRules.push(new SupportsRule());
+			},
+
+			"Atrule[name=/^supports$/i] > AtrulePrelude"() {
+				inSupportsPrelude = true;
+			},
+
+			"Atrule[name=/^supports$/i] > AtrulePrelude:exit"() {
+				inSupportsPrelude = false;
 			},
 
 			"Atrule[name=/^supports$/i] > AtrulePrelude > Condition"(node) {
@@ -1081,6 +1090,10 @@ export default /** @satisfies {UseBaselineRuleDefinition} */ ({
 			},
 
 			"PseudoClassSelector,PseudoElementSelector"(node) {
+				if (inSupportsPrelude) {
+					return;
+				}
+
 				const selector = node.name;
 				const selectorName = selector.toLowerCase();
 
@@ -1131,6 +1144,10 @@ export default /** @satisfies {UseBaselineRuleDefinition} */ ({
 			},
 
 			NestingSelector(node) {
+				if (inSupportsPrelude) {
+					return;
+				}
+
 				// NestingSelector implies CSS nesting
 				const selector = "nesting";
 

@@ -107,6 +107,11 @@ ruleTester.run("use-baseline", rule, {
 		`@SUPPORTS (IMAGE-RENDERING: SMOOTH) {
 			a { image-rendering: smooth; }
 		}`,
+		"@supports not selector(:fullscreen) { a { color: red; } }",
+		{
+			code: "@supports not selector(&) { a { color: red; } }",
+			options: [{ available: 2022 }],
+		},
 		"div { cursor: pointer; }",
 		"pre { overflow: auto; }",
 		".highlight, #highlight, highlight { color: red }",
@@ -557,6 +562,22 @@ ruleTester.run("use-baseline", rule, {
 					column: 42,
 					endLine: 1,
 					endColumn: 54,
+				},
+			],
+		},
+		{
+			code: "@supports not selector(:fullscreen) { h1:fullscreen { color: red; } }",
+			errors: [
+				{
+					messageId: "notBaselineSelector",
+					data: {
+						selector: "fullscreen",
+						availability: "widely",
+					},
+					line: 1,
+					column: 41,
+					endLine: 1,
+					endColumn: 52,
 				},
 			],
 		},
