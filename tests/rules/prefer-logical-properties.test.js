@@ -40,6 +40,25 @@ ruleTester.run("prefer-logical-properties", rule, {
 		"@supports (height: 100dvh) and (width: 100dvh) {}",
 		"@supports (height: 100dvh) or (width: 100vw) {}",
 		"@supports ((height: 100dvh) and (width: 100vw)) or (not (height: 100vh)) {}",
+		"@import url('x.css') supports(height: 100dvh);",
+		"@IMPORT url('x.css') SUPPORTS(height: 100dvh);",
+		"@import url('x.css') supports((height: 100dvh) and (width: 100vw));",
+		{
+			code: "@import url('x.css') supports((height: 100dvh) and future(100vw));",
+			languageOptions: { tolerant: true },
+		},
+		{
+			code: "@import url('x.css') supports(future(100vw) and (height: 100dvh));",
+			languageOptions: { tolerant: true },
+		},
+		{
+			code: "@supports future(100vw) and (height: 100dvh) {}",
+			languageOptions: { tolerant: true },
+		},
+		{
+			code: "@supports (height: 100dvh) and future(100vw) {}",
+			languageOptions: { tolerant: true },
+		},
 		{
 			code: "a { padding-left: 20px; }",
 			options: [
@@ -344,6 +363,58 @@ ruleTester.run("prefer-logical-properties", rule, {
 								replacement: "dvb",
 							},
 							output: "@supports (height: 100dvh) { a { block-size: 100dvb; } }",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "@import url('x.css') supports(height: 100dvh); a { block-size: 100dvh; }",
+			errors: [
+				{
+					messageId: "notLogicalUnit",
+					line: 1,
+					column: 64,
+					endLine: 1,
+					endColumn: 70,
+					data: {
+						unit: "dvh",
+						replacement: "dvb",
+					},
+					suggestions: [
+						{
+							messageId: "replaceWithLogicalUnit",
+							data: {
+								unit: "dvh",
+								replacement: "dvb",
+							},
+							output: "@import url('x.css') supports(height: 100dvh); a { block-size: 100dvb; }",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "@import url('x.css') supports(height: 100dvh) screen and (max-width: 100vw);",
+			errors: [
+				{
+					messageId: "notLogicalUnit",
+					line: 1,
+					column: 70,
+					endLine: 1,
+					endColumn: 75,
+					data: {
+						unit: "vw",
+						replacement: "vi",
+					},
+					suggestions: [
+						{
+							messageId: "replaceWithLogicalUnit",
+							data: {
+								unit: "vw",
+								replacement: "vi",
+							},
+							output: "@import url('x.css') supports(height: 100dvh) screen and (max-width: 100vi);",
 						},
 					],
 				},
