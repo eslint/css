@@ -107,6 +107,18 @@ ruleTester.run("use-baseline", rule, {
 		`@SUPPORTS (IMAGE-RENDERING: SMOOTH) {
 			a { image-rendering: smooth; }
 		}`,
+		{
+			code: "@supports selector() { a { color: red; } }",
+			languageOptions: { tolerant: true },
+		},
+		{
+			code: "@supports at-rule() { a { color: red; } }",
+			languageOptions: { tolerant: true },
+		},
+		{
+			code: "@supports at-rule(foo) { a { color: red; } }",
+			languageOptions: { tolerant: true },
+		},
 		"div { cursor: pointer; }",
 		"pre { overflow: auto; }",
 		".highlight, #highlight, highlight { color: red }",

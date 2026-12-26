@@ -821,7 +821,10 @@ export default /** @satisfies {UseBaselineRuleDefinition} */ ({
 					}
 
 					// save the supported properties and values for this at-rule
-					if (conditionChild.type === "SupportsDeclaration") {
+					if (
+						conditionChild.type === "SupportsDeclaration" &&
+						conditionChild.declaration.type === "Declaration"
+					) {
 						const { declaration } = conditionChild;
 						const property = declaration.property.toLowerCase();
 						const supportedProperty =
@@ -858,7 +861,10 @@ export default /** @satisfies {UseBaselineRuleDefinition} */ ({
 
 					const feature = conditionChild.feature.toLowerCase();
 
-					if (feature === "selector") {
+					if (
+						feature === "selector" &&
+						conditionChild.value.type === "Selector"
+					) {
 						for (const selectorChild of conditionChild.value
 							.children) {
 							if (selectorChild.type === "NestingSelector") {
@@ -876,7 +882,10 @@ export default /** @satisfies {UseBaselineRuleDefinition} */ ({
 						continue;
 					}
 
-					if (feature === "at-rule") {
+					if (
+						feature === "at-rule" &&
+						conditionChild.value.type === "AtKeyword"
+					) {
 						supportsRule.addAtRule(
 							conditionChild.value.name.toLowerCase(),
 						);
