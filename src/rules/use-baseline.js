@@ -807,19 +807,44 @@ export default /** @satisfies {UseBaselineRuleDefinition} */ ({
 
 			"Atrule[name=/^supports$/i] > AtrulePrelude > Condition"(node) {
 				const supportsRule = supportsRules.last();
+				const conditionChildren = [];
+				const conditions = [node];
 
-				for (let i = 0; i < node.children.length; i++) {
-					const conditionChild = node.children[i];
+				while (conditions.length > 0) {
+					const condition = conditions.pop();
 
-					// if a SupportsDeclaration is preceded by "not" then we don't consider it
 					if (
-						conditionChild.type === "Identifier" &&
-						conditionChild.name.toLowerCase() === "not"
+						condition.children.some(
+							child =>
+								child.type === "Identifier" &&
+								child.name.toLowerCase() === "or",
+						)
 					) {
-						i++;
 						continue;
 					}
 
+					for (let i = 0; i < condition.children.length; i++) {
+						const child = condition.children[i];
+
+						// if a condition is preceded by "not" then we don't consider it
+						if (
+							child.type === "Identifier" &&
+							child.name.toLowerCase() === "not"
+						) {
+							i++;
+							continue;
+						}
+
+						if (child.type === "Condition") {
+							conditions.push(child);
+							continue;
+						}
+
+						conditionChildren.push(child);
+					}
+				}
+
+				for (const conditionChild of conditionChildren) {
 					// save the supported properties and values for this at-rule
 					if (conditionChild.type === "SupportsDeclaration") {
 						const { declaration } = conditionChild;
