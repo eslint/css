@@ -107,6 +107,18 @@ ruleTester.run("use-baseline", rule, {
 		`@SUPPORTS (IMAGE-RENDERING: SMOOTH) {
 			a { image-rendering: smooth; }
 		}`,
+		"@supports not selector(:fullscreen) { a { color: red; } }",
+		"@supports not selector(:has(:fullscreen)) { a { color: red; } }",
+		"@supports not selector(::backdrop) { a { color: red; } }",
+		`@supports (color: red) {
+			@supports not selector(:fullscreen) {
+				a { color: red; }
+			}
+		}`,
+		{
+			code: "@supports not selector(&) { a { color: red; } }",
+			options: [{ available: 2022 }],
+		},
 		"div { cursor: pointer; }",
 		"pre { overflow: auto; }",
 		".highlight, #highlight, highlight { color: red }",
@@ -557,6 +569,59 @@ ruleTester.run("use-baseline", rule, {
 					column: 42,
 					endLine: 1,
 					endColumn: 54,
+				},
+			],
+		},
+		{
+			code: "@supports not selector(:fullscreen) { h1:fullscreen { color: red; } }",
+			errors: [
+				{
+					messageId: "notBaselineSelector",
+					data: {
+						selector: "fullscreen",
+						availability: "widely",
+					},
+					line: 1,
+					column: 41,
+					endLine: 1,
+					endColumn: 52,
+				},
+			],
+		},
+		{
+			code: "@supports not selector(&) { label { & input { color: red; } } }",
+			options: [{ available: 2022 }],
+			errors: [
+				{
+					messageId: "notBaselineSelector",
+					data: {
+						selector: "nesting",
+						availability: "2022",
+					},
+					line: 1,
+					column: 37,
+					endLine: 1,
+					endColumn: 38,
+				},
+			],
+		},
+		{
+			code: `@supports (color: red) {
+				@supports not selector(:fullscreen) {
+					h1:fullscreen { color: red; }
+				}
+			}`,
+			errors: [
+				{
+					messageId: "notBaselineSelector",
+					data: {
+						selector: "fullscreen",
+						availability: "widely",
+					},
+					line: 3,
+					column: 8,
+					endLine: 3,
+					endColumn: 19,
 				},
 			],
 		},
