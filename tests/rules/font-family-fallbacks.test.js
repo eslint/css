@@ -72,6 +72,7 @@ ruleTester.run("font-family-fallbacks", rule, {
 		"a { font: 16px/1.5 Arial, var(--x), SANS-SERIF; }",
 		"a { font: var(--font-weight) var(--font-size)/var(--line-height) MONOSPACE; }",
 		":root { --my-font: SANS-SERIF; } a { font-family: VAR(--my-font); }",
+		"a { font-family: ; }",
 	],
 	invalid: [
 		{

@@ -80,24 +80,17 @@ const propertyValuesReplacements = new Map([
 		},
 	],
 	[
+		"text-align-last",
+		{
+			left: "start",
+			right: "end",
+		},
+	],
+	[
 		"resize",
 		{
 			horizontal: "inline",
 			vertical: "block",
-		},
-	],
-	[
-		"caption-side",
-		{
-			left: "inline-start",
-			right: "inline-end",
-		},
-	],
-	[
-		"box-orient",
-		{
-			horizontal: "inline-axis",
-			vertical: "block-axis",
 		},
 	],
 	[
@@ -129,6 +122,12 @@ const unitReplacements = new Map([
 	["vw", "vi"],
 ]);
 
+const propertiesWithPropertyNames = new Set([
+	"transition",
+	"transition-property",
+	"will-change",
+]);
+
 //-----------------------------------------------------------------------------
 // Rule Definition
 //-----------------------------------------------------------------------------
@@ -143,6 +142,7 @@ export default /** @satisfies {PreferLogicalPropertiesRuleDefinition} */ ({
 		docs: {
 			description: "Enforce the use of logical properties",
 			dialects: ["CSS"],
+			recommended: false,
 			url: "https://github.com/eslint/css/blob/main/docs/rules/prefer-logical-properties.md",
 		},
 
@@ -194,11 +194,24 @@ export default /** @satisfies {PreferLogicalPropertiesRuleDefinition} */ ({
 
 	create(context) {
 		const [{ allowProperties, allowUnits }] = context.options;
+		let insidePage = false;
+		let insideSupportsDeclaration = false;
 
 		return {
+			"Atrule[name=/^page$/i]"() {
+				insidePage = true;
+			},
+			"Atrule[name=/^page$/i]:exit"() {
+				insidePage = false;
+			},
+			SupportsDeclaration() {
+				insideSupportsDeclaration = true;
+			},
+			"SupportsDeclaration:exit"() {
+				insideSupportsDeclaration = false;
+			},
 			Declaration(node) {
-				const parent = context.sourceCode.getParent(node);
-				if (parent.type === "SupportsDeclaration") {
+				if (insidePage || insideSupportsDeclaration) {
 					return;
 				}
 
@@ -211,7 +224,15 @@ export default /** @satisfies {PreferLogicalPropertiesRuleDefinition} */ ({
 					!allowProperties.includes(property)
 				) {
 					context.report({
-						loc: node.loc,
+						loc: {
+							start: node.loc.start,
+							end: {
+								line: node.loc.start.line,
+								column:
+									node.loc.start.column +
+									node.property.length,
+							},
+						},
 						messageId: "notLogicalProperty",
 						data: {
 							property: node.property,
@@ -245,7 +266,7 @@ export default /** @satisfies {PreferLogicalPropertiesRuleDefinition} */ ({
 				if (
 					valueReplacements &&
 					node.value.type === "Value" &&
-					node.value.children[0].type === "Identifier"
+					node.value.children[0]?.type === "Identifier"
 				) {
 					const identifier = node.value.children[0];
 					const nodeValue = identifier.name;
@@ -278,8 +299,56 @@ export default /** @satisfies {PreferLogicalPropertiesRuleDefinition} */ ({
 						});
 					}
 				}
+
+				if (
+					propertiesWithPropertyNames.has(property) &&
+					node.value.type === "Value"
+				) {
+					for (const child of node.value.children) {
+						if (child.type !== "Identifier") {
+							continue;
+						}
+
+						const name = child.name.toLowerCase();
+						const nameReplacement =
+							propertiesReplacements.get(name);
+
+						if (
+							nameReplacement &&
+							!allowProperties.includes(name)
+						) {
+							context.report({
+								loc: child.loc,
+								messageId: "notLogicalProperty",
+								data: {
+									property: child.name,
+									replacement: nameReplacement,
+								},
+								suggest: [
+									{
+										messageId: "replaceWithLogicalProperty",
+										data: {
+											property: child.name,
+											replacement: nameReplacement,
+										},
+										fix(fixer) {
+											return fixer.replaceText(
+												child,
+												nameReplacement,
+											);
+										},
+									},
+								],
+							});
+						}
+					}
+				}
 			},
 			Dimension(node) {
+				if (insidePage || insideSupportsDeclaration) {
+					return;
+				}
+
 				const unit = node.unit.toLowerCase();
 				const unitReplacement = unitReplacements.get(unit);
 

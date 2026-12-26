@@ -8,9 +8,10 @@
 //-----------------------------------------------------------------------------
 
 /**
+ * @import { SelectorPlain } from "@eslint/css-tree"
  * @import { CSSRuleDefinition } from "../types.js"
- * @typedef {"duplicateKeyframeSelector"} DuplicateKeyframeSelectorMessageIds
- * @typedef {CSSRuleDefinition<{ RuleOptions: [], MessageIds: DuplicateKeyframeSelectorMessageIds }>} DuplicateKeyframeSelectorRuleDefinition
+ * @typedef {"duplicateKeyframeSelector"} NoDuplicateKeyframeSelectorsMessageIds
+ * @typedef {CSSRuleDefinition<{ RuleOptions: [], MessageIds: NoDuplicateKeyframeSelectorsMessageIds }>} NoDuplicateKeyframeSelectorsRuleDefinition
  */
 
 //-----------------------------------------------------------------------------
@@ -26,7 +27,7 @@ const keyframeSelectorAliases = new Map([
 // Rule Definition
 //-----------------------------------------------------------------------------
 
-export default /** @satisfies {DuplicateKeyframeSelectorRuleDefinition} */ ({
+export default /** @satisfies {NoDuplicateKeyframeSelectorsRuleDefinition} */ ({
 	meta: {
 		type: "problem",
 		languages: ["css/css"],
@@ -59,23 +60,25 @@ export default /** @satisfies {DuplicateKeyframeSelectorRuleDefinition} */ ({
 			},
 
 			Rule(node) {
-				if (!insideKeyframes) {
+				if (!insideKeyframes || node.prelude.type === "Raw") {
 					return;
 				}
 
-				// @ts-ignore - children is a valid property for prelude
-				node.prelude.children.forEach(selector => {
+				const selectors = /** @type {SelectorPlain[]} */ (
+					node.prelude.children
+				);
+
+				selectors.forEach(selector => {
 					const value = [];
 
 					selector.children.forEach(component => {
 						if (component.type === "Percentage") {
-							value.push(`${component.value}%`);
+							value.push(`${Number(component.value)}%`);
 						} else if (component.type === "TypeSelector") {
 							value.push(component.name);
 						}
 					});
 
-					const selectorValue = value.join(" ");
 					const key = value
 						.map(selectorPart => {
 							const part = selectorPart.toLowerCase();
@@ -88,7 +91,12 @@ export default /** @satisfies {DuplicateKeyframeSelectorRuleDefinition} */ ({
 							loc: selector.loc,
 							messageId: "duplicateKeyframeSelector",
 							data: {
-								selector: selectorValue,
+								selector: selector.children
+									.filter(component => component.loc !== null)
+									.map(component =>
+										context.sourceCode.getText(component),
+									)
+									.join(" "),
 							},
 						});
 					} else {

@@ -115,8 +115,12 @@ export default /** @satisfies {NoDuplicateImportsRuleDefinition} */ ({
 
 		return {
 			"Atrule[name=/^import$/i]"(node) {
-				const url = node.prelude?.children[0].value;
-				const normalizedUrl = url?.replace(leadingDotSlashPattern, "");
+				if (!node.prelude || node.prelude.type === "Raw") {
+					return;
+				}
+
+				const url = node.prelude.children[0].value;
+				const normalizedUrl = url.replace(leadingDotSlashPattern, "");
 				const firstImportNode = imports.get(normalizedUrl);
 
 				if (!firstImportNode) {

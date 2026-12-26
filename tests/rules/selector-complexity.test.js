@@ -158,6 +158,46 @@ ruleTester.run("selector-complexity", rule, {
 			options: [{ maxCompounds: 2 }],
 		},
 		{
+			code: "a:has(> img) {}",
+			options: [{ maxCompounds: 1 }],
+		},
+		{
+			code: "h2:has(+ p) {}",
+			options: [{ maxCompounds: 1 }],
+		},
+		{
+			code: "h2:has(~ p) {}",
+			options: [{ maxCompounds: 1 }],
+		},
+		{
+			code: "a:has(> span img) {}",
+			options: [{ maxCompounds: 2 }],
+		},
+		{
+			code: "h2:has(+ p > a) {}",
+			options: [{ maxCompounds: 2 }],
+		},
+		{
+			code: ".foo { > img {} }",
+			options: [{ maxCompounds: 1 }],
+		},
+		{
+			code: ".foo { > a > b {} }",
+			options: [{ maxCompounds: 2 }],
+		},
+		{
+			code: "a:has(> img.foo#bar:hover) {}",
+			options: [{ maxCompounds: 1 }],
+		},
+		{
+			code: "@import 'foo.css';",
+			options: [{ maxCompounds: 0 }],
+		},
+		{
+			code: "@font-face {}",
+			options: [{ maxCompounds: 0 }],
+		},
+		{
 			code: "div > p {}",
 			options: [{ maxCombinators: 1 }],
 		},
@@ -226,6 +266,15 @@ ruleTester.run("selector-complexity", rule, {
 			options: [{ disallowAttributes: ["alt"] }],
 		},
 		{
+			code: "svg[viewbox] {}",
+			options: [
+				{
+					disallowAttributes: ["viewBox"],
+					disallowAttributesCaseSensitive: true,
+				},
+			],
+		},
+		{
 			code: "[class*='foo'] {}",
 			options: [{ disallowAttributeMatchers: ["="] }],
 		},
@@ -263,6 +312,22 @@ ruleTester.run("selector-complexity", rule, {
 		},
 		{
 			code: "@KEYFRAMES fade { FROM {} TO {} }",
+			options: [{ maxTypes: 0 }],
+		},
+		{
+			code: "@page chapter {}",
+			options: [{ maxTypes: 0 }],
+		},
+		{
+			code: "@page :first {}",
+			options: [{ maxPseudoClasses: 0 }],
+		},
+		{
+			code: "@page :first {}",
+			options: [{ disallowPseudoClasses: ["first"] }],
+		},
+		{
+			code: "@PAGE chapter {}",
 			options: [{ maxTypes: 0 }],
 		},
 	],
@@ -306,10 +371,9 @@ ruleTester.run("selector-complexity", rule, {
 			options: [{ maxIds: 0 }],
 			errors: [
 				{
-					messageId: "maxSelectors",
+					messageId: "selectorNotAllowed",
 					data: {
 						selector: "id",
-						limit: 0,
 					},
 					line: 1,
 					column: 1,
@@ -529,7 +593,7 @@ ruleTester.run("selector-complexity", rule, {
 				{
 					messageId: "maxSelectors",
 					data: {
-						selector: "compound",
+						selector: "compounds in",
 						limit: 2,
 					},
 					line: 1,
@@ -540,13 +604,124 @@ ruleTester.run("selector-complexity", rule, {
 			],
 		},
 		{
+			code: "a:has(> span img) {}",
+			options: [{ maxCompounds: 1 }],
+			errors: [
+				{
+					messageId: "maxSelectors",
+					data: {
+						selector: "compounds in",
+						limit: 1,
+					},
+					line: 1,
+					column: 7,
+					endLine: 1,
+					endColumn: 17,
+				},
+			],
+		},
+		{
+			code: "h2:has(+ p > a) {}",
+			options: [{ maxCompounds: 1 }],
+			errors: [
+				{
+					messageId: "maxSelectors",
+					data: {
+						selector: "compounds in",
+						limit: 1,
+					},
+					line: 1,
+					column: 8,
+					endLine: 1,
+					endColumn: 15,
+				},
+			],
+		},
+		{
+			code: "h2:has(~ p a) {}",
+			options: [{ maxCompounds: 1 }],
+			errors: [
+				{
+					messageId: "maxSelectors",
+					data: {
+						selector: "compounds in",
+						limit: 1,
+					},
+					line: 1,
+					column: 8,
+					endLine: 1,
+					endColumn: 13,
+				},
+			],
+		},
+		{
+			code: ".foo { > a > b {} }",
+			options: [{ maxCompounds: 1 }],
+			errors: [
+				{
+					messageId: "maxSelectors",
+					data: {
+						selector: "compounds in",
+						limit: 1,
+					},
+					line: 1,
+					column: 8,
+					endLine: 1,
+					endColumn: 15,
+				},
+			],
+		},
+		{
+			code: "a:has(> img, span a) {}",
+			options: [{ maxCompounds: 1 }],
+			errors: [
+				{
+					messageId: "maxSelectors",
+					data: {
+						selector: "compounds in",
+						limit: 1,
+					},
+					line: 1,
+					column: 14,
+					endLine: 1,
+					endColumn: 20,
+				},
+			],
+		},
+		{
+			code: "a {}",
+			options: [{ maxCompounds: 0 }],
+			errors: [
+				{
+					messageId: "allSelectorsDisallowed",
+					line: 1,
+					column: 1,
+					endLine: 1,
+					endColumn: 2,
+				},
+			],
+		},
+		{
+			code: "a:has(> img) {}",
+			options: [{ maxCombinators: 0 }],
+			errors: [
+				{
+					messageId: "combinatorsNotAllowed",
+					line: 1,
+					column: 7,
+					endLine: 1,
+					endColumn: 12,
+				},
+			],
+		},
+		{
 			code: "div > p > a {}",
 			options: [{ maxCombinators: 1 }],
 			errors: [
 				{
 					messageId: "maxSelectors",
 					data: {
-						selector: "combinator",
+						selector: "combinators in",
 						limit: 1,
 					},
 					line: 1,
@@ -561,11 +736,7 @@ ruleTester.run("selector-complexity", rule, {
 			options: [{ maxCombinators: 0 }],
 			errors: [
 				{
-					messageId: "maxSelectors",
-					data: {
-						selector: "combinator",
-						limit: 0,
-					},
+					messageId: "combinatorsNotAllowed",
 					line: 1,
 					column: 1,
 					endLine: 1,
@@ -1003,6 +1174,107 @@ ruleTester.run("selector-complexity", rule, {
 			],
 		},
 		{
+			code: "[class*='foo'] {}",
+			options: [{ disallowAttributes: ["CLASS"] }],
+			errors: [
+				{
+					messageId: "disallowedSelectors",
+					data: {
+						selectorName: "class",
+						selector: "attribute",
+					},
+					line: 1,
+					column: 2,
+					endLine: 1,
+					endColumn: 7,
+				},
+			],
+		},
+		{
+			code: "[CLASS*='foo'] {}",
+			options: [{ disallowAttributes: ["class"] }],
+			errors: [
+				{
+					messageId: "disallowedSelectors",
+					data: {
+						selectorName: "CLASS",
+						selector: "attribute",
+					},
+					line: 1,
+					column: 2,
+					endLine: 1,
+					endColumn: 7,
+				},
+			],
+		},
+		{
+			code: "[CLASS*='foo'] {}",
+			options: [{ disallowAttributes: ["CLASS"] }],
+			errors: [
+				{
+					messageId: "disallowedSelectors",
+					data: {
+						selectorName: "CLASS",
+						selector: "attribute",
+					},
+					line: 1,
+					column: 2,
+					endLine: 1,
+					endColumn: 7,
+				},
+			],
+		},
+		{
+			code: "[Data-Foo][data-foo] {}",
+			options: [{ disallowAttributes: ["DATA-FOO"] }],
+			errors: [
+				{
+					messageId: "disallowedSelectors",
+					data: {
+						selectorName: "Data-Foo",
+						selector: "attribute",
+					},
+					line: 1,
+					column: 2,
+					endLine: 1,
+					endColumn: 10,
+				},
+				{
+					messageId: "disallowedSelectors",
+					data: {
+						selectorName: "data-foo",
+						selector: "attribute",
+					},
+					line: 1,
+					column: 12,
+					endLine: 1,
+					endColumn: 20,
+				},
+			],
+		},
+		{
+			code: "svg[viewBox] {}",
+			options: [
+				{
+					disallowAttributes: ["viewBox"],
+					disallowAttributesCaseSensitive: true,
+				},
+			],
+			errors: [
+				{
+					messageId: "disallowedSelectors",
+					data: {
+						selectorName: "viewBox",
+						selector: "attribute",
+					},
+					line: 1,
+					column: 5,
+					endLine: 1,
+					endColumn: 12,
+				},
+			],
+		},
+		{
 			code: "img[alt] {}",
 			options: [{ disallowAttributes: ["alt"] }],
 			errors: [
@@ -1168,6 +1440,23 @@ ruleTester.run("selector-complexity", rule, {
 					column: 35,
 					endLine: 1,
 					endColumn: 38,
+				},
+			],
+		},
+		{
+			code: "@page chapter {} a b {}",
+			options: [{ maxTypes: 1 }],
+			errors: [
+				{
+					messageId: "maxSelectors",
+					data: {
+						selector: "type",
+						limit: 1,
+					},
+					line: 1,
+					column: 18,
+					endLine: 1,
+					endColumn: 21,
 				},
 			],
 		},

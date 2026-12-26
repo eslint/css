@@ -10,7 +10,7 @@
 /**
  * @import { CSSRuleDefinition } from "../types.js"
  * @import { CssNodePlain, PseudoClassSelectorPlain, PseudoElementSelectorPlain } from "@eslint/css-tree"
- * @typedef {"maxSelectors" | "disallowedSelectors"} SelectorComplexityMessageIds
+ * @typedef {"maxSelectors" | "selectorNotAllowed" | "allSelectorsDisallowed" | "combinatorsNotAllowed" | "disallowedSelectors"} SelectorComplexityMessageIds
  * @typedef {[{
  *     maxIds?: number,
  *     maxClasses?: number,
@@ -24,6 +24,7 @@
  *     disallowPseudoClasses?: string[],
  *     disallowPseudoElements?: string[],
  *     disallowAttributes?: string[],
+ *     disallowAttributesCaseSensitive?: boolean,
  *     disallowAttributeMatchers?: string[],
  * }]} SelectorComplexityOptions
  * @typedef {CSSRuleDefinition<{ RuleOptions: SelectorComplexityOptions, MessageIds: SelectorComplexityMessageIds }> } SelectorComplexityRuleDefinition
@@ -86,11 +87,24 @@ function isPseudoElementSelector(node) {
  * @returns {void}
  */
 function exceedLimitError(context, selectorLoc, maxValue, selectorType) {
+	let messageOnZeroValue = "selectorNotAllowed";
+	let selectorData = selectorType;
+
+	if (selectorType === "compound") {
+		messageOnZeroValue = "allSelectorsDisallowed";
+		selectorData = "compounds in";
+	} else if (selectorType === "combinator") {
+		messageOnZeroValue = "combinatorsNotAllowed";
+		selectorData = "combinators in";
+	}
+
+	const message = maxValue === 0 ? messageOnZeroValue : "maxSelectors";
+
 	context.report({
 		loc: selectorLoc,
-		messageId: "maxSelectors",
+		messageId: message,
 		data: {
-			selector: selectorType,
+			selector: selectorData,
 			limit: maxValue,
 		},
 	});
@@ -182,6 +196,25 @@ function getDisallowedCombinatorsLocation(
 	return location;
 }
 
+/**
+ * Get the number of compounds in a selector list.
+ * @param {Array<Object>} selectors All CSS selector nodes.
+ * @returns {number} The number of compound selectors.
+ */
+function getCompoundCount(selectors) {
+	let compound = 0;
+
+	selectors.forEach(selector => {
+		if (selector.type === "Combinator" && selector !== selectors[0]) {
+			compound++;
+		}
+	});
+
+	compound++;
+
+	return compound;
+}
+
 //-----------------------------------------------------------------------------
 // Rule Definition
 //-----------------------------------------------------------------------------
@@ -262,6 +295,9 @@ export default /** @satisfies {SelectorComplexityRuleDefinition} */ ({
 						},
 						uniqueItems: true,
 					},
+					disallowAttributesCaseSensitive: {
+						type: "boolean",
+					},
 					disallowAttributeMatchers: {
 						type: "array",
 						items: {
@@ -288,6 +324,7 @@ export default /** @satisfies {SelectorComplexityRuleDefinition} */ ({
 				disallowPseudoClasses: [],
 				disallowPseudoElements: [],
 				disallowAttributes: [],
+				disallowAttributesCaseSensitive: false,
 				disallowAttributeMatchers: [],
 			},
 		],
@@ -295,6 +332,10 @@ export default /** @satisfies {SelectorComplexityRuleDefinition} */ ({
 		messages: {
 			maxSelectors:
 				"Exceeded maximum {{selector}} selector. Only {{limit}} allowed.",
+			selectorNotAllowed: "'{{selector}}' selector is not allowed.",
+			allSelectorsDisallowed:
+				"Selectors are not allowed because 'maxCompounds' is set to 0.",
+			combinatorsNotAllowed: "Combinators are not allowed.",
 			disallowedSelectors:
 				"'{{selectorName}}' {{selector}} is not allowed.",
 		},
@@ -302,6 +343,7 @@ export default /** @satisfies {SelectorComplexityRuleDefinition} */ ({
 
 	create(context) {
 		let insideKeyframes = false;
+		let insidePage = false;
 
 		const [
 			{
@@ -317,6 +359,7 @@ export default /** @satisfies {SelectorComplexityRuleDefinition} */ ({
 				disallowPseudoClasses,
 				disallowPseudoElements,
 				disallowAttributes,
+				disallowAttributesCaseSensitive,
 				disallowAttributeMatchers,
 			},
 		] = context.options;
@@ -325,6 +368,11 @@ export default /** @satisfies {SelectorComplexityRuleDefinition} */ ({
 		);
 		const disallowedPseudoElements = new Set(
 			disallowPseudoElements.map(selector => selector.toLowerCase()),
+		);
+		const disallowedAttributes = new Set(
+			disallowAttributesCaseSensitive
+				? disallowAttributes
+				: disallowAttributes.map(attribute => attribute.toLowerCase()),
 		);
 
 		return {
@@ -336,8 +384,16 @@ export default /** @satisfies {SelectorComplexityRuleDefinition} */ ({
 				insideKeyframes = false;
 			},
 
+			"Atrule[name=/^page$/i]"() {
+				insidePage = true;
+			},
+
+			"Atrule[name=/^page$/i]:exit"() {
+				insidePage = false;
+			},
+
 			Selector(node) {
-				if (insideKeyframes) {
+				if (insideKeyframes || insidePage) {
 					return;
 				}
 
@@ -364,6 +420,7 @@ export default /** @satisfies {SelectorComplexityRuleDefinition} */ ({
 				const combinatorNodes = getSelectors(selectors, "Combinator");
 
 				const combinators = getSelectorNames(combinatorNodes);
+				const noOfCompounds = getCompoundCount(selectors);
 				const pseudoElementSelectors = selectors.filter(
 					isPseudoElementSelector,
 				);
@@ -419,7 +476,7 @@ export default /** @satisfies {SelectorComplexityRuleDefinition} */ ({
 					);
 				}
 
-				if (combinatorNodes.length + 1 > maxCompounds) {
+				if (noOfCompounds > maxCompounds) {
 					exceedLimitError(
 						context,
 						selectorLoc,
@@ -493,7 +550,13 @@ export default /** @satisfies {SelectorComplexityRuleDefinition} */ ({
 					for (const selectorNode of attributeSelectors) {
 						const attributeName = selectorNode.name.name;
 
-						if (disallowAttributes.includes(attributeName)) {
+						if (
+							disallowedAttributes.has(
+								disallowAttributesCaseSensitive
+									? attributeName
+									: attributeName.toLowerCase(),
+							)
+						) {
 							context.report({
 								loc: selectorNode.name.loc,
 								messageId: "disallowedSelectors",

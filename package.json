@@ -59,7 +59,6 @@
     "fmt:check": "prettier --check .",
     "test": "mocha \"tests/**/*.test.js\"",
     "test:coverage": "c8 npm test",
-    "test:jsr": "npx -y jsr@latest publish --dry-run",
     "test:types": "npm run build && tsc -p tests/types/tsconfig.json",
     "test:types:5.3": "npx -p typescript@5.3 -y -- tsc -p tests/types/tsconfig.legacy.json",
     "test:types:5.x": "npx -p typescript@5.x -y -- tsc -p tests/types/tsconfig.json",
@@ -76,14 +75,14 @@
   "license": "Apache-2.0",
   "dependencies": {
     "@eslint/core": "^1.2.1",
-    "@eslint/css-tree": "^4.1.2",
+    "@eslint/css-tree": "^4.1.5",
     "@eslint/plugin-kit": "^0.7.3"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.3",
-    "@eslint/json": "^2.1.1",
+    "@eslint/json": "^2.1.2",
     "@types/node": "^20.19.0",
-    "@webref/css": "^8.7.8",
+    "@webref/css": "^8.8.4",
     "c8": "^12.0.0",
     "dedent": "^1.5.3",
     "eslint": "^10.4.0",
@@ -94,10 +93,10 @@
     "lint-staged": "^16.0.0",
     "mdast-util-from-markdown": "^2.0.2",
     "mocha": "^12.0.0",
-    "prettier": "3.9.10",
+    "prettier": "3.10.3",
     "tailwind-csstree": "^0.4.0",
-    "typescript": "^7.0.2",
-    "web-features": "^3.44.0",
+    "typescript": "^7.1.2",
+    "web-features": "^3.51.0",
     "yorkie": "^2.0.0"
   },
   "engines": {
