@@ -107,6 +107,22 @@ ruleTester.run("use-baseline", rule, {
 		`@SUPPORTS (IMAGE-RENDERING: SMOOTH) {
 			a { image-rendering: smooth; }
 		}`,
+		{
+			code: "@supports selector() { a { color: red; } }",
+			languageOptions: { tolerant: true },
+		},
+		{
+			code: "@supports at-rule() { a { color: red; } }",
+			languageOptions: { tolerant: true },
+		},
+		{
+			code: "@supports at-rule(foo) { a { color: red; } }",
+			languageOptions: { tolerant: true },
+		},
+		{
+			code: "@supports selector() and (accent-color: auto) { a { accent-color: auto; } }",
+			languageOptions: { tolerant: true },
+		},
 		"div { cursor: pointer; }",
 		"pre { overflow: auto; }",
 		".highlight, #highlight, highlight { color: red }",
@@ -557,6 +573,58 @@ ruleTester.run("use-baseline", rule, {
 					column: 42,
 					endLine: 1,
 					endColumn: 54,
+				},
+			],
+		},
+		{
+			code: "@supports selector() { a { image-rendering: smooth; } }",
+			languageOptions: { tolerant: true },
+			errors: [
+				{
+					messageId: "notBaselinePropertyValue",
+					data: {
+						property: "image-rendering",
+						value: "smooth",
+						availability: "widely",
+					},
+					line: 1,
+					column: 45,
+					endLine: 1,
+					endColumn: 51,
+				},
+			],
+		},
+		{
+			code: "@supports at-rule(foo) { @scope { a { color: red; } } }",
+			languageOptions: { tolerant: true },
+			errors: [
+				{
+					messageId: "notBaselineAtRule",
+					data: {
+						atRule: "scope",
+						availability: "widely",
+					},
+					line: 1,
+					column: 26,
+					endLine: 1,
+					endColumn: 32,
+				},
+			],
+		},
+		{
+			code: "@supports selector() { h1:fullscreen { color: red; } }",
+			languageOptions: { tolerant: true },
+			errors: [
+				{
+					messageId: "notBaselineSelector",
+					data: {
+						selector: "fullscreen",
+						availability: "widely",
+					},
+					line: 1,
+					column: 26,
+					endLine: 1,
+					endColumn: 37,
 				},
 			],
 		},
