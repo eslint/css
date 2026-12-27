@@ -134,7 +134,6 @@ ruleTester.run("no-invalid-at-rules", rule, {
 		"@font-feature-values Font One, Font Two { @character-variant { alt-a: 2 1; } }",
 		`@font-feature-values Font One {
 			@stylistic { cursive: 1; }
-			@historical-forms { hist: 1; }
 			@styleset { double-W: 14; }
 			@character-variant { alt-a: 2; }
 			@swash { swishy: 1; }
@@ -661,6 +660,27 @@ ruleTester.run("no-invalid-at-rules", rule, {
 					column: 45,
 					endLine: 1,
 					endColumn: 52,
+				},
+			],
+		},
+		{
+			code: "@font-feature-values Font One { @historical-forms { hist: 1; } }",
+			errors: [
+				{
+					messageId: "unknownAtRule",
+					data: { name: "historical-forms" },
+					line: 1,
+					column: 33,
+					endLine: 1,
+					endColumn: 50,
+				},
+				{
+					messageId: "unknownDescriptor",
+					data: { name: "historical-forms", descriptor: "hist" },
+					line: 1,
+					column: 53,
+					endLine: 1,
+					endColumn: 57,
 				},
 			],
 		},
