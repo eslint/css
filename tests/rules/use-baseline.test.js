@@ -107,6 +107,22 @@ ruleTester.run("use-baseline", rule, {
 		`@SUPPORTS (IMAGE-RENDERING: SMOOTH) {
 			a { image-rendering: smooth; }
 		}`,
+		{
+			code: "@supports selector() { a { color: red; } }",
+			languageOptions: { tolerant: true },
+		},
+		{
+			code: "@supports at-rule() { a { color: red; } }",
+			languageOptions: { tolerant: true },
+		},
+		{
+			code: "@supports at-rule(foo) { a { color: red; } }",
+			languageOptions: { tolerant: true },
+		},
+		{
+			code: "@supports selector() and (accent-color: auto) { a { accent-color: auto; } }",
+			languageOptions: { tolerant: true },
+		},
 		"@supports ((accent-color: auto)) { a { accent-color: auto; } }",
 		`@supports ((accent-color: auto) and (backdrop-filter: auto)) {
 			a { accent-color: auto; backdrop-filter: auto; }
@@ -120,6 +136,9 @@ ruleTester.run("use-baseline", rule, {
 				a { color: red; }
 			}
 		}`,
+		"@supports (accent-color: auto) or (accent-color: red) { a { accent-color: red; } }",
+		"@supports ((accent-color: auto) and (display: grid)) or ((accent-color: red) and (color: red)) { a { accent-color: red; } }",
+		"@supports (image-rendering: smooth) or (image-rendering: smooth) { a { image-rendering: smooth; } }",
 		"div { cursor: pointer; }",
 		"pre { overflow: auto; }",
 		".highlight, #highlight, highlight { color: red }",
@@ -574,6 +593,58 @@ ruleTester.run("use-baseline", rule, {
 			],
 		},
 		{
+			code: "@supports selector() { a { image-rendering: smooth; } }",
+			languageOptions: { tolerant: true },
+			errors: [
+				{
+					messageId: "notBaselinePropertyValue",
+					data: {
+						property: "image-rendering",
+						value: "smooth",
+						availability: "widely",
+					},
+					line: 1,
+					column: 45,
+					endLine: 1,
+					endColumn: 51,
+				},
+			],
+		},
+		{
+			code: "@supports at-rule(foo) { @scope { a { color: red; } } }",
+			languageOptions: { tolerant: true },
+			errors: [
+				{
+					messageId: "notBaselineAtRule",
+					data: {
+						atRule: "scope",
+						availability: "widely",
+					},
+					line: 1,
+					column: 26,
+					endLine: 1,
+					endColumn: 32,
+				},
+			],
+		},
+		{
+			code: "@supports selector() { h1:fullscreen { color: red; } }",
+			languageOptions: { tolerant: true },
+			errors: [
+				{
+					messageId: "notBaselineSelector",
+					data: {
+						selector: "fullscreen",
+						availability: "widely",
+					},
+					line: 1,
+					column: 26,
+					endLine: 1,
+					endColumn: 37,
+				},
+			],
+		},
+		{
 			code: "@supports (not (accent-color: auto)) { a { accent-color: auto; } }",
 			errors: [
 				{
@@ -634,6 +705,23 @@ ruleTester.run("use-baseline", rule, {
 					column: 76,
 					endLine: 1,
 					endColumn: 88,
+				},
+			],
+		},
+		{
+			code: "@supports (image-rendering: smooth) or (image-rendering: crisp-edges) { a { image-rendering: smooth; } }",
+			errors: [
+				{
+					messageId: "notBaselinePropertyValue",
+					data: {
+						property: "image-rendering",
+						value: "smooth",
+						availability: "widely",
+					},
+					line: 1,
+					column: 94,
+					endLine: 1,
+					endColumn: 100,
 				},
 			],
 		},

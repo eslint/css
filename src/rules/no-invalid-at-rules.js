@@ -67,7 +67,6 @@ const requiredParentAtRules = new Map([
 
 	// feature value blocks
 	["stylistic", "font-feature-values"],
-	["historical-forms", "font-feature-values"],
 	["styleset", "font-feature-values"],
 	["character-variant", "font-feature-values"],
 	["swash", "font-feature-values"],

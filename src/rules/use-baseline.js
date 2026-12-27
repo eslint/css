@@ -27,7 +27,7 @@ import { namedColors } from "../data/colors.js";
 
 /**
  * @import { CSSRuleDefinition } from "../types.js"
- * @import { DeclarationPlain, Identifier, FunctionNodePlain, Dimension } from "@eslint/css-tree"
+ * @import { ConditionPlain, DeclarationPlain, Identifier, FunctionNodePlain, Dimension } from "@eslint/css-tree"
  * @typedef {"notBaselineProperty" | "notBaselinePropertyValue" | "notBaselineAtRule" | "notBaselineFunction" | "notBaselineMediaCondition" | "notBaselineSelector" | "notBaselineUnit"} UseBaselineMessageIds
  * @typedef {[{
  *     available?: "widely" | "newly" | number,
@@ -45,6 +45,22 @@ import { namedColors } from "../data/colors.js";
 //-----------------------------------------------------------------------------
 // Helpers
 //-----------------------------------------------------------------------------
+
+/**
+ * Copies items present in every set in `sets` into `target`.
+ * @param {Set<string>} target The destination set.
+ * @param {Array<Set<string>>} sets The non-empty list of sets to intersect.
+ * @returns {void}
+ */
+function addCommonItems(target, sets) {
+	const [first, ...rest] = sets;
+
+	for (const item of first) {
+		if (rest.every(set => set.has(item))) {
+			target.add(item);
+		}
+	}
+}
 
 /**
  * Represents a property that is supported via `@supports`.
@@ -158,6 +174,26 @@ class SupportedProperty {
 	 */
 	hasFunctions() {
 		return this.#functions.size > 0;
+	}
+
+	/**
+	 * Adds identifiers, units, and functions present in every given property.
+	 * @param {Array<SupportedProperty>} others The properties to intersect.
+	 * @returns {void}
+	 */
+	addIntersection(others) {
+		addCommonItems(
+			this.#identifiers,
+			others.map(other => other.#identifiers),
+		);
+		addCommonItems(
+			this.#units,
+			others.map(other => other.#units),
+		);
+		addCommonItems(
+			this.#functions,
+			others.map(other => other.#functions),
+		);
 	}
 }
 
@@ -345,6 +381,37 @@ class SupportsRule {
 	hasAtRule(atRule) {
 		return this.#atRules.has(atRule);
 	}
+
+	/**
+	 * Adds features supported by every rule in the list.
+	 * @param {Array<SupportsRule>} rules The rules to intersect.
+	 * @returns {void}
+	 */
+	addIntersection(rules) {
+		if (rules.length === 0) {
+			return;
+		}
+
+		const [first, ...rest] = rules;
+
+		for (const [property, supportedProperty] of first.#properties) {
+			if (rest.every(rule => rule.#properties.has(property))) {
+				this.addProperty(property).addIntersection([
+					supportedProperty,
+					...rest.map(rule => rule.#properties.get(property)),
+				]);
+			}
+		}
+
+		addCommonItems(
+			this.#selectors,
+			rules.map(rule => rule.#selectors),
+		);
+		addCommonItems(
+			this.#atRules,
+			rules.map(rule => rule.#atRules),
+		);
+	}
 }
 
 /**
@@ -510,6 +577,127 @@ class BaselineAvailability {
 		}
 
 		return status >= this.#baselineStatus;
+	}
+}
+
+/**
+ * Collects supported features from a non-nested child of a `@supports` condition.
+ * @param {ConditionPlain["children"][number]} conditionChild The condition child node.
+ * @param {SupportsRule} supportsRule The supports rule tracker to populate.
+ * @returns {void}
+ */
+function collectSupportsConditionChild(conditionChild, supportsRule) {
+	// save the supported properties and values for this at-rule
+	if (
+		conditionChild.type === "SupportsDeclaration" &&
+		conditionChild.declaration.type === "Declaration"
+	) {
+		const { declaration } = conditionChild;
+		const property = declaration.property.toLowerCase();
+		const supportedProperty = supportsRule.addProperty(property);
+
+		if (declaration.value.type === "Value") {
+			declaration.value.children.forEach(child => {
+				if (child.type === "Identifier") {
+					supportedProperty.addIdentifier(child.name.toLowerCase());
+					return;
+				}
+
+				if (child.type === "Dimension") {
+					supportedProperty.addUnit(child.unit.toLowerCase());
+					return;
+				}
+
+				if (child.type === "Function") {
+					supportedProperty.addFunction(child.name.toLowerCase());
+				}
+			});
+		}
+
+		return;
+	}
+
+	if (conditionChild.type !== "FeatureFunction") {
+		return;
+	}
+
+	const feature = conditionChild.feature.toLowerCase();
+
+	if (feature === "selector" && conditionChild.value.type === "Selector") {
+		for (const selectorChild of conditionChild.value.children) {
+			if (selectorChild.type === "NestingSelector") {
+				supportsRule.addSelector("nesting");
+			} else if (
+				selectorChild.type === "PseudoClassSelector" ||
+				selectorChild.type === "PseudoElementSelector"
+			) {
+				supportsRule.addSelector(selectorChild.name.toLowerCase());
+			}
+		}
+
+		return;
+	}
+
+	if (feature === "at-rule" && conditionChild.value.type === "AtKeyword") {
+		supportsRule.addAtRule(conditionChild.value.name.toLowerCase());
+	}
+}
+
+/**
+ * Collects supported features from a `@supports` condition, recursing into
+ * nested conditions and intersecting features across `or` alternatives.
+ * @param {ConditionPlain} condition The `@supports` condition node.
+ * @param {SupportsRule} supportsRule The supports rule tracker to populate.
+ * @returns {void}
+ */
+function collectSupportsCondition(condition, supportsRule) {
+	const hasOr = condition.children.some(
+		child =>
+			child.type === "Identifier" && child.name.toLowerCase() === "or",
+	);
+
+	if (hasOr) {
+		/** @type {Array<SupportsRule>} */
+		const branchRules = [];
+
+		for (const child of condition.children) {
+			if (child.type === "Identifier") {
+				if (child.name.toLowerCase() === "not") {
+					return;
+				}
+
+				continue;
+			}
+
+			const branchRule = new SupportsRule();
+
+			if (child.type === "Condition") {
+				collectSupportsCondition(child, branchRule);
+			} else {
+				collectSupportsConditionChild(child, branchRule);
+			}
+
+			branchRules.push(branchRule);
+		}
+
+		supportsRule.addIntersection(branchRules);
+		return;
+	}
+
+	for (let i = 0; i < condition.children.length; i++) {
+		const child = condition.children[i];
+
+		// if a condition is preceded by "not" then we don't consider it
+		if (child.type === "Identifier" && child.name.toLowerCase() === "not") {
+			i++;
+			continue;
+		}
+
+		if (child.type === "Condition") {
+			collectSupportsCondition(child, supportsRule);
+		} else {
+			collectSupportsConditionChild(child, supportsRule);
+		}
 	}
 }
 
@@ -806,107 +994,7 @@ export default /** @satisfies {UseBaselineRuleDefinition} */ ({
 			},
 
 			"Atrule[name=/^supports$/i] > AtrulePrelude > Condition"(node) {
-				const supportsRule = supportsRules.last();
-				const conditionChildren = [];
-				const conditions = [node];
-
-				while (conditions.length > 0) {
-					const condition = conditions.pop();
-
-					if (
-						condition.children.some(
-							child =>
-								child.type === "Identifier" &&
-								child.name.toLowerCase() === "or",
-						)
-					) {
-						continue;
-					}
-
-					for (let i = 0; i < condition.children.length; i++) {
-						const child = condition.children[i];
-
-						// if a condition is preceded by "not" then we don't consider it
-						if (
-							child.type === "Identifier" &&
-							child.name.toLowerCase() === "not"
-						) {
-							i++;
-							continue;
-						}
-
-						if (child.type === "Condition") {
-							conditions.push(child);
-							continue;
-						}
-
-						conditionChildren.push(child);
-					}
-				}
-
-				for (const conditionChild of conditionChildren) {
-					// save the supported properties and values for this at-rule
-					if (conditionChild.type === "SupportsDeclaration") {
-						const { declaration } = conditionChild;
-						const property = declaration.property.toLowerCase();
-						const supportedProperty =
-							supportsRule.addProperty(property);
-
-						declaration.value.children?.forEach(child => {
-							if (child.type === "Identifier") {
-								supportedProperty.addIdentifier(
-									child.name.toLowerCase(),
-								);
-								return;
-							}
-
-							if (child.type === "Dimension") {
-								supportedProperty.addUnit(
-									child.unit.toLowerCase(),
-								);
-								return;
-							}
-
-							if (child.type === "Function") {
-								supportedProperty.addFunction(
-									child.name.toLowerCase(),
-								);
-							}
-						});
-
-						continue;
-					}
-
-					if (conditionChild.type !== "FeatureFunction") {
-						continue;
-					}
-
-					const feature = conditionChild.feature.toLowerCase();
-
-					if (feature === "selector") {
-						for (const selectorChild of conditionChild.value
-							.children) {
-							if (selectorChild.type === "NestingSelector") {
-								supportsRule.addSelector("nesting");
-							} else if (
-								selectorChild.type === "PseudoClassSelector" ||
-								selectorChild.type === "PseudoElementSelector"
-							) {
-								supportsRule.addSelector(
-									selectorChild.name.toLowerCase(),
-								);
-							}
-						}
-
-						continue;
-					}
-
-					if (feature === "at-rule") {
-						supportsRule.addAtRule(
-							conditionChild.value.name.toLowerCase(),
-						);
-					}
-				}
+				collectSupportsCondition(node, supportsRules.last());
 			},
 
 			"Rule > Block > Declaration"(node) {
