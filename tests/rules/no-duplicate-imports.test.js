@@ -330,6 +330,20 @@ ruleTester.run("no-duplicate-imports", rule, {
 			],
 		},
 		{
+			code: "@import url('a.css') (width > 800px);\n@import url('a.css') (width > 800px) ;\n@import url('b.css');",
+			output: "@import url('a.css') (width > 800px);\n@import url('b.css');",
+			errors: [
+				{
+					messageId: "duplicateImport",
+					data: { url: "a.css" },
+					line: 2,
+					column: 1,
+					endLine: 2,
+					endColumn: 39,
+				},
+			],
+		},
+		{
 			code: "@import url('a.css') print;\n@import url('a.css');\n@import url('b.css');",
 			errors: [
 				{
