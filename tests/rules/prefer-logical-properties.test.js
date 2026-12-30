@@ -25,6 +25,7 @@ ruleTester.run("prefer-logical-properties", rule, {
 		"a { PADDING-INLINE: 20PX; }",
 		"a { margin: 10px; }",
 		"a { padding: 20px; }",
+		"a { corner-start-start-shape: scoop; }",
 		"a { text-align: start }",
 		"a { TEXT-ALIGN: START }",
 		"a { caption-side: left; }",
@@ -162,6 +163,214 @@ ruleTester.run("prefer-logical-properties", rule, {
 								replacement: "padding-block-start",
 							},
 							output: "a { padding-block-start: 20px; }",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "a { corner-bottom-left-shape: scoop; }",
+			errors: [
+				{
+					messageId: "notLogicalProperty",
+					line: 1,
+					column: 5,
+					endLine: 1,
+					endColumn: 29,
+					data: {
+						property: "corner-bottom-left-shape",
+						replacement: "corner-end-start-shape",
+					},
+					suggestions: [
+						{
+							messageId: "replaceWithLogicalProperty",
+							data: {
+								property: "corner-bottom-left-shape",
+								replacement: "corner-end-start-shape",
+							},
+							output: "a { corner-end-start-shape: scoop; }",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "a { corner-bottom-right-shape: scoop; }",
+			errors: [
+				{
+					messageId: "notLogicalProperty",
+					line: 1,
+					column: 5,
+					endLine: 1,
+					endColumn: 30,
+					data: {
+						property: "corner-bottom-right-shape",
+						replacement: "corner-end-end-shape",
+					},
+					suggestions: [
+						{
+							messageId: "replaceWithLogicalProperty",
+							data: {
+								property: "corner-bottom-right-shape",
+								replacement: "corner-end-end-shape",
+							},
+							output: "a { corner-end-end-shape: scoop; }",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "a { corner-bottom-shape: scoop; }",
+			errors: [
+				{
+					messageId: "notLogicalProperty",
+					line: 1,
+					column: 5,
+					endLine: 1,
+					endColumn: 24,
+					data: {
+						property: "corner-bottom-shape",
+						replacement: "corner-block-end-shape",
+					},
+					suggestions: [
+						{
+							messageId: "replaceWithLogicalProperty",
+							data: {
+								property: "corner-bottom-shape",
+								replacement: "corner-block-end-shape",
+							},
+							output: "a { corner-block-end-shape: scoop; }",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "a { corner-left-shape: scoop; }",
+			errors: [
+				{
+					messageId: "notLogicalProperty",
+					line: 1,
+					column: 5,
+					endLine: 1,
+					endColumn: 22,
+					data: {
+						property: "corner-left-shape",
+						replacement: "corner-inline-start-shape",
+					},
+					suggestions: [
+						{
+							messageId: "replaceWithLogicalProperty",
+							data: {
+								property: "corner-left-shape",
+								replacement: "corner-inline-start-shape",
+							},
+							output: "a { corner-inline-start-shape: scoop; }",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "a { corner-right-shape: scoop; }",
+			errors: [
+				{
+					messageId: "notLogicalProperty",
+					line: 1,
+					column: 5,
+					endLine: 1,
+					endColumn: 23,
+					data: {
+						property: "corner-right-shape",
+						replacement: "corner-inline-end-shape",
+					},
+					suggestions: [
+						{
+							messageId: "replaceWithLogicalProperty",
+							data: {
+								property: "corner-right-shape",
+								replacement: "corner-inline-end-shape",
+							},
+							output: "a { corner-inline-end-shape: scoop; }",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "a { corner-top-left-shape: scoop; }",
+			errors: [
+				{
+					messageId: "notLogicalProperty",
+					line: 1,
+					column: 5,
+					endLine: 1,
+					endColumn: 26,
+					data: {
+						property: "corner-top-left-shape",
+						replacement: "corner-start-start-shape",
+					},
+					suggestions: [
+						{
+							messageId: "replaceWithLogicalProperty",
+							data: {
+								property: "corner-top-left-shape",
+								replacement: "corner-start-start-shape",
+							},
+							output: "a { corner-start-start-shape: scoop; }",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "a { corner-top-right-shape: scoop; }",
+			errors: [
+				{
+					messageId: "notLogicalProperty",
+					line: 1,
+					column: 5,
+					endLine: 1,
+					endColumn: 27,
+					data: {
+						property: "corner-top-right-shape",
+						replacement: "corner-start-end-shape",
+					},
+					suggestions: [
+						{
+							messageId: "replaceWithLogicalProperty",
+							data: {
+								property: "corner-top-right-shape",
+								replacement: "corner-start-end-shape",
+							},
+							output: "a { corner-start-end-shape: scoop; }",
+						},
+					],
+				},
+			],
+		},
+		{
+			code: "a { corner-top-shape: scoop; }",
+			errors: [
+				{
+					messageId: "notLogicalProperty",
+					line: 1,
+					column: 5,
+					endLine: 1,
+					endColumn: 21,
+					data: {
+						property: "corner-top-shape",
+						replacement: "corner-block-start-shape",
+					},
+					suggestions: [
+						{
+							messageId: "replaceWithLogicalProperty",
+							data: {
+								property: "corner-top-shape",
+								replacement: "corner-block-start-shape",
+							},
+							output: "a { corner-block-start-shape: scoop; }",
 						},
 					],
 				},
