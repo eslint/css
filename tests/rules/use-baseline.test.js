@@ -1293,5 +1293,22 @@ ruleTester.run("use-baseline", rule, {
 				},
 			],
 		},
+		{
+			code: "@supports ! {} h1:fullscreen { color: red; }",
+			languageOptions: { tolerant: true },
+			errors: [
+				{
+					messageId: "notBaselineSelector",
+					data: {
+						selector: "fullscreen",
+						availability: "widely",
+					},
+					line: 1,
+					column: 18,
+					endLine: 1,
+					endColumn: 29,
+				},
+			],
+		},
 	],
 });

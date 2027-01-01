@@ -804,7 +804,7 @@ export default /** @satisfies {UseBaselineRuleDefinition} */ ({
 		return {
 			"Atrule[name=/^supports$/i]"(node) {
 				supportsRules.push(new SupportsRule());
-				if (node.prelude) {
+				if (node.prelude?.type === "AtrulePrelude") {
 					inSupportsPrelude = true;
 				}
 			},
