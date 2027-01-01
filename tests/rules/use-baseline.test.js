@@ -123,6 +123,23 @@ ruleTester.run("use-baseline", rule, {
 			code: "@supports selector() and (accent-color: auto) { a { accent-color: auto; } }",
 			languageOptions: { tolerant: true },
 		},
+		{
+			code: "@supports {}",
+			languageOptions: { tolerant: true },
+		},
+		"@supports not selector(:fullscreen) { a { color: red; } }",
+		"@SUPPORTS not selector(:fullscreen) { a { color: red; } }",
+		"@supports not selector(:has(:fullscreen)) { a { color: red; } }",
+		"@supports not selector(::backdrop) { a { color: red; } }",
+		`@supports (color: red) {
+			@supports not selector(:fullscreen) {
+				a { color: red; }
+			}
+		}`,
+		{
+			code: "@supports not selector(&) { a { color: red; } }",
+			options: [{ available: 2022 }],
+		},
 		"div { cursor: pointer; }",
 		"pre { overflow: auto; }",
 		".highlight, #highlight, highlight { color: red }",
@@ -625,6 +642,59 @@ ruleTester.run("use-baseline", rule, {
 					column: 26,
 					endLine: 1,
 					endColumn: 37,
+				},
+			],
+		},
+		{
+			code: "@supports not selector(:fullscreen) { h1:fullscreen { color: red; } }",
+			errors: [
+				{
+					messageId: "notBaselineSelector",
+					data: {
+						selector: "fullscreen",
+						availability: "widely",
+					},
+					line: 1,
+					column: 41,
+					endLine: 1,
+					endColumn: 52,
+				},
+			],
+		},
+		{
+			code: "@supports not selector(&) { label { & input { color: red; } } }",
+			options: [{ available: 2022 }],
+			errors: [
+				{
+					messageId: "notBaselineSelector",
+					data: {
+						selector: "nesting",
+						availability: "2022",
+					},
+					line: 1,
+					column: 37,
+					endLine: 1,
+					endColumn: 38,
+				},
+			],
+		},
+		{
+			code: `@supports (color: red) {
+				@supports not selector(:fullscreen) {
+					h1:fullscreen { color: red; }
+				}
+			}`,
+			errors: [
+				{
+					messageId: "notBaselineSelector",
+					data: {
+						selector: "fullscreen",
+						availability: "widely",
+					},
+					line: 3,
+					column: 8,
+					endLine: 3,
+					endColumn: 19,
 				},
 			],
 		},
@@ -1203,6 +1273,40 @@ ruleTester.run("use-baseline", rule, {
 					column: 35,
 					endLine: 1,
 					endColumn: 46,
+				},
+			],
+		},
+		{
+			code: "@supports {} h1:fullscreen { color: red; }",
+			languageOptions: { tolerant: true },
+			errors: [
+				{
+					messageId: "notBaselineSelector",
+					data: {
+						selector: "fullscreen",
+						availability: "widely",
+					},
+					line: 1,
+					column: 16,
+					endLine: 1,
+					endColumn: 27,
+				},
+			],
+		},
+		{
+			code: "@supports ! {} h1:fullscreen { color: red; }",
+			languageOptions: { tolerant: true },
+			errors: [
+				{
+					messageId: "notBaselineSelector",
+					data: {
+						selector: "fullscreen",
+						availability: "widely",
+					},
+					line: 1,
+					column: 18,
+					endLine: 1,
+					endColumn: 29,
 				},
 			],
 		},
