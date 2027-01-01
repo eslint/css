@@ -123,6 +123,22 @@ ruleTester.run("use-baseline", rule, {
 			code: "@supports selector() and (accent-color: auto) { a { accent-color: auto; } }",
 			languageOptions: { tolerant: true },
 		},
+		"@supports ((accent-color: auto)) { a { accent-color: auto; } }",
+		`@supports ((accent-color: auto) and (backdrop-filter: auto)) {
+			a { accent-color: auto; backdrop-filter: auto; }
+		}`,
+		"@supports (not (display: flex)) and (accent-color: auto) { a { accent-color: auto; } }",
+		`@supports (display: grid) and (selector(:fullscreen)) {
+			h1:fullscreen { color: red; }
+		}`,
+		`@supports (at-rule(@scope)) {
+			@scope (.card) {
+				a { color: red; }
+			}
+		}`,
+		"@supports (accent-color: auto) or (accent-color: red) { a { accent-color: red; } }",
+		"@supports ((accent-color: auto) and (display: grid)) or ((accent-color: red) and (color: red)) { a { accent-color: red; } }",
+		"@supports (image-rendering: smooth) or (image-rendering: smooth) { a { image-rendering: smooth; } }",
 		"div { cursor: pointer; }",
 		"pre { overflow: auto; }",
 		".highlight, #highlight, highlight { color: red }",
@@ -625,6 +641,87 @@ ruleTester.run("use-baseline", rule, {
 					column: 26,
 					endLine: 1,
 					endColumn: 37,
+				},
+			],
+		},
+		{
+			code: "@supports (not (accent-color: auto)) { a { accent-color: auto; } }",
+			errors: [
+				{
+					messageId: "notBaselineProperty",
+					data: {
+						property: "accent-color",
+						availability: "widely",
+					},
+					line: 1,
+					column: 44,
+					endLine: 1,
+					endColumn: 56,
+				},
+			],
+		},
+		{
+			code: "@supports not ((accent-color: auto) and (display: grid)) { a { accent-color: auto; } }",
+			errors: [
+				{
+					messageId: "notBaselineProperty",
+					data: {
+						property: "accent-color",
+						availability: "widely",
+					},
+					line: 1,
+					column: 64,
+					endLine: 1,
+					endColumn: 76,
+				},
+			],
+		},
+		{
+			code: "@supports ((accent-color: auto) or (display: grid)) { a { accent-color: auto; } }",
+			errors: [
+				{
+					messageId: "notBaselineProperty",
+					data: {
+						property: "accent-color",
+						availability: "widely",
+					},
+					line: 1,
+					column: 59,
+					endLine: 1,
+					endColumn: 71,
+				},
+			],
+		},
+		{
+			code: "@supports (display: grid) and ((accent-color: auto) or (color: red)) { a { accent-color: auto; } }",
+			errors: [
+				{
+					messageId: "notBaselineProperty",
+					data: {
+						property: "accent-color",
+						availability: "widely",
+					},
+					line: 1,
+					column: 76,
+					endLine: 1,
+					endColumn: 88,
+				},
+			],
+		},
+		{
+			code: "@supports (image-rendering: smooth) or (image-rendering: crisp-edges) { a { image-rendering: smooth; } }",
+			errors: [
+				{
+					messageId: "notBaselinePropertyValue",
+					data: {
+						property: "image-rendering",
+						value: "smooth",
+						availability: "widely",
+					},
+					line: 1,
+					column: 94,
+					endLine: 1,
+					endColumn: 100,
 				},
 			],
 		},
