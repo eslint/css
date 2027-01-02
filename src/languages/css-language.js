@@ -11,7 +11,6 @@ import {
 	parse as originalParse,
 	lexer as originalLexer,
 	fork,
-	toPlainObject,
 	tokenTypes,
 } from "@eslint/css-tree";
 import defaultSyntax from "@eslint/css-tree/definition-syntax-data";
@@ -231,79 +230,72 @@ export class CSSLanguage {
 		 * problem that ESLint identified just like any other.
 		 */
 		try {
-			const root = toPlainObject(
-				parse(text, {
-					filename: file.path,
-					positions: true,
-					onComment(value, loc) {
-						comments.push({
-							type: "Comment",
-							value,
-							loc,
-						});
-					},
-					onParseError(error) {
-						if (!tolerant) {
-							errors.push(error);
-						}
-					},
-					onToken(type, start, end, index) {
-						if (tolerant) {
-							return;
-						}
+			const root = parse(text, {
+				filename: file.path,
+				positions: true,
+				list: false,
+				onComment(value, loc) {
+					comments.push({
+						type: "Comment",
+						value,
+						loc,
+					});
+				},
+				onParseError(error) {
+					if (!tolerant) {
+						errors.push(error);
+					}
+				},
+				onToken(type, start, end, index) {
+					if (tolerant) {
+						return;
+					}
 
-						switch (type) {
-							// these already generate errors
-							case tokenTypes.BadString:
-							case tokenTypes.BadUrl:
-								break;
+					switch (type) {
+						// these already generate errors
+						case tokenTypes.BadString:
+						case tokenTypes.BadUrl:
+							break;
 
-							default:
-								/* eslint-disable new-cap -- This is a valid call */
-								if (this.isBlockOpenerTokenType(type)) {
-									if (
-										this.getBlockTokenPairIndex(index) ===
-										-1
-									) {
-										const loc = this.getRangeLocation(
+						default:
+							/* eslint-disable new-cap -- This is a valid call */
+							if (this.isBlockOpenerTokenType(type)) {
+								if (this.getBlockTokenPairIndex(index) === -1) {
+									const loc = this.getRangeLocation(
+										start,
+										end,
+									);
+									errors.push(
+										parse.SyntaxError(
+											`Missing closing ${blockOpenerTokenTypes.get(type)}`,
+											text,
 											start,
-											end,
-										);
-										errors.push(
-											parse.SyntaxError(
-												`Missing closing ${blockOpenerTokenTypes.get(type)}`,
-												text,
-												start,
-												loc.start.line,
-												loc.start.column,
-											),
-										);
-									}
-								} else if (this.isBlockCloserTokenType(type)) {
-									if (
-										this.getBlockTokenPairIndex(index) ===
-										-1
-									) {
-										const loc = this.getRangeLocation(
-											start,
-											end,
-										);
-										errors.push(
-											parse.SyntaxError(
-												`Missing opening ${blockCloserTokenTypes.get(type)}`,
-												text,
-												start,
-												loc.start.line,
-												loc.start.column,
-											),
-										);
-									}
+											loc.start.line,
+											loc.start.column,
+										),
+									);
 								}
-							/* eslint-enable new-cap -- This is a valid call */
-						}
-					},
-				}),
-			);
+							} else if (this.isBlockCloserTokenType(type)) {
+								if (this.getBlockTokenPairIndex(index) === -1) {
+									const loc = this.getRangeLocation(
+										start,
+										end,
+									);
+									errors.push(
+										parse.SyntaxError(
+											`Missing opening ${blockCloserTokenTypes.get(type)}`,
+											text,
+											start,
+											loc.start.line,
+											loc.start.column,
+										),
+									);
+								}
+							}
+						/* eslint-enable new-cap -- This is a valid call */
+					}
+				},
+			});
 
 			if (errors.length) {
 				return {
